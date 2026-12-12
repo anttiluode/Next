@@ -177,7 +177,7 @@ of the 18 could score, and keeps exploring otherwise.
   language-only ceiling.
 - **oracle** (the query *is* the answer's vector) and **random** vectors bracket everything.
 
-The headline readouts, fixed before any Qwen run, are word and J14 through the field.
+The headline readouts, fixed before any Qwen run, were word and J14 through the field.
 
 **What the report answers, kept apart:**
 1. **language:** does Qwen know the answer? Top-1 of all 18, and of the 4 actually present.
@@ -187,17 +187,55 @@ The headline readouts, fixed before any Qwen run, are word and J14 through the f
 3. **moving:** wins, wrong touches and moves, for every readout through the field and
    directly by name (`_direct`). Field minus direct is the fusion's effect on behaviour.
 
-Before Qwen, the brackets (72 gardens: 36 riddles × 2 layouts):
+### Results, Qwen3-1.7B (Dec 12, RTX 3060)
 
-| class | language top-1 of 4 | wins | wrong touches / episode |
+72 gardens (36 riddles × 2 layouts). All 18 things are single Qwen tokens.
+
+**Language and fusion.** Top-1 accuracy, of all 18 things and of the 4 present. Fusion is
+the 4 bound in space and read off the landscape's peak, against the same choice made by name:
+
+| readout | of 18 | of 4, by name | of 4, through the field |
 |---|---:|---:|---:|
-| oracle_field | 1.00 | 72/72 | 0.00 |
-| random_field | 0.18 | 15/72 | 0.51 |
-| random_direct | 0.17 | 16/72 | 0.44 |
+| text (exact answer probability) | 0.94 | 1.00 | – |
+| word (final layer) | 0.94 | 1.00 | 1.00 |
+| J21 | 0.92 | 1.00 | 1.00 |
+| J14 | 0.36 | 0.69 | 0.65 |
+| J7 | 0.22 | 0.47 | 0.44 |
+| random | 0.06 | 0.17 | 0.18 |
 
-The whole Qwen path (states, J-lens gradients, exact answer probabilities, left padding)
-is tested on a tiny random Qwen3, which lands at chance as it should. The real numbers come
-from Qwen3-1.7B on the 3060.
+**Moving.** Wins out of 72. The first rule held out for something scoring at least 0.8 of
+Qwen's favourite among all 18; the patience rule lowers that bar as moves run out.
+
+| class | first rule | patience rule | wrong touches / ep (patience) | moves (patience) |
+|---|---:|---:|---:|---:|
+| oracle_field | 72 | 71 | 0.01 | 12.7 |
+| word_field / word_direct | 69 / 69 | 71 / 71 | 0.01 | 12.7 |
+| J21_field / J21_direct | 69 / 69 | **72 / 72** | 0.00 | 12.7 |
+| J14_field / J14_direct | 37 / 40 | 58 / 58 | 0.54 | 23.8 |
+| J7_field / J7_direct | 25 / 26 | 47 / 49 | 0.78 | 28.4 |
+| random_field / random_direct | 15 / 16 | 23 / 26 | 1.06 | 38.7 |
+
+**What it says**
+- **They line up.** Where Qwen's readout knows the answer (word, J21), binding meanings into
+  the grid-coded field and reading the landscape's peak picks the same thing as reading by
+  name, in every garden, and the creature walks there about as fast as the oracle.
+- **The field costs a little only where meaning is still blurry.** At J14 and J7 the grid
+  kernel's crosstalk flips a few close calls (0.69 → 0.65 of 4) and 0–3 wins. It never helps.
+- **Meaning becomes answer-shaped late.** J7 reads 22% of 18 and J14 36%, then J21 92%. This
+  matches the logit-lens rounds (left/right unreadable before block ~20) and the filler-token
+  paper (composition crystallises in late layers). **The pre-declared headline layer, J14,
+  was the wrong one;** J21 was not chosen in advance, so treat its 72/72 as found, not predicted.
+- **The first rule's losses weren't fusion.** All six word/J21 losses were riddles where Qwen's
+  favourite of 18 was absent from the garden ("slice … sandwich" → knife over bread; "stir
+  sugar into tea" → cup over spoon), and the creature searched until its moves ran out.
+  The patience rule, added after seeing this, fixes them but lets the oracle commit to a
+  wrong thing once.
+- **Not shown yet:** anything the field does that reading by name can't. Here every thing has
+  a name in view. That needs things without names: pictures (DeiT → J), or meanings remembered
+  only as vectors.
+
+Reports: `runs/riddle-20261212-192719` (first rule, your run) and `runs/riddle-patience`
+(patience rule, run on your saved vectors).
 
 ## Where this leads
 

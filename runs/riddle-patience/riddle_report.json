@@ -1,0 +1,175 @@
+{
+ "config": {
+  "created": "2026-12-12T19:32:58",
+  "riddles": 36,
+  "gardens_per_riddle": 2,
+  "things_per_garden": 4,
+  "headline": [
+   "word_field",
+   "J14_field"
+  ]
+ },
+ "kernel_k0d": {
+  "0": 1.0,
+  "1": 0.261,
+  "2": 0.003,
+  "3": -0.225,
+  "4": -0.197,
+  "5": 0.06,
+  "6": -0.015
+ },
+ "multi_token_things": [],
+ "language": {
+  "oracle": {
+   "top1_of_18": 1.0
+  },
+  "random": {
+   "top1_of_18": 0.056
+  },
+  "word": {
+   "top1_of_18": 0.944
+  },
+  "J7": {
+   "top1_of_18": 0.222
+  },
+  "J14": {
+   "top1_of_18": 0.361
+  },
+  "J21": {
+   "top1_of_18": 0.917
+  },
+  "text": {
+   "top1_of_18": 0.944
+  }
+ },
+ "fusion": {
+  "oracle": {
+   "top1_of_4_by_name": 1.0,
+   "top1_of_4_through_field": 1.0
+  },
+  "random": {
+   "top1_of_4_by_name": 0.167,
+   "top1_of_4_through_field": 0.181
+  },
+  "word": {
+   "top1_of_4_by_name": 1.0,
+   "top1_of_4_through_field": 1.0
+  },
+  "J7": {
+   "top1_of_4_by_name": 0.472,
+   "top1_of_4_through_field": 0.444
+  },
+  "J14": {
+   "top1_of_4_by_name": 0.694,
+   "top1_of_4_through_field": 0.653
+  },
+  "J21": {
+   "top1_of_4_by_name": 1.0,
+   "top1_of_4_through_field": 1.0
+  },
+  "text": {
+   "top1_of_4_by_name": 1.0
+  }
+ },
+ "moving": {
+  "oracle_field": {
+   "wins": 71,
+   "episodes": 72,
+   "win_rate": 0.986,
+   "wrong_touches_per_episode": 0.01,
+   "mean_moves": 12.7,
+   "mean_score": 163.0,
+   "seconds": 4.0
+  },
+  "random_field": {
+   "wins": 23,
+   "episodes": 72,
+   "win_rate": 0.319,
+   "wrong_touches_per_episode": 1.06,
+   "mean_moves": 38.7,
+   "mean_score": 23.4,
+   "seconds": 12.8
+  },
+  "random_direct": {
+   "wins": 26,
+   "episodes": 72,
+   "win_rate": 0.361,
+   "wrong_touches_per_episode": 1.11,
+   "mean_moves": 38.4,
+   "mean_score": 27.1,
+   "seconds": 12.6
+  },
+  "word_field": {
+   "wins": 71,
+   "episodes": 72,
+   "win_rate": 0.986,
+   "wrong_touches_per_episode": 0.01,
+   "mean_moves": 12.7,
+   "mean_score": 163.0,
+   "seconds": 4.1
+  },
+  "word_direct": {
+   "wins": 71,
+   "episodes": 72,
+   "win_rate": 0.986,
+   "wrong_touches_per_episode": 0.01,
+   "mean_moves": 12.7,
+   "mean_score": 163.0,
+   "seconds": 4.1
+  },
+  "J7_field": {
+   "wins": 47,
+   "episodes": 72,
+   "win_rate": 0.653,
+   "wrong_touches_per_episode": 0.78,
+   "mean_moves": 28.4,
+   "mean_score": 82.9,
+   "seconds": 9.8
+  },
+  "J7_direct": {
+   "wins": 49,
+   "episodes": 72,
+   "win_rate": 0.681,
+   "wrong_touches_per_episode": 0.72,
+   "mean_moves": 28.8,
+   "mean_score": 86.1,
+   "seconds": 9.8
+  },
+  "J14_field": {
+   "wins": 58,
+   "episodes": 72,
+   "win_rate": 0.806,
+   "wrong_touches_per_episode": 0.54,
+   "mean_moves": 23.8,
+   "mean_score": 112.1,
+   "seconds": 8.3
+  },
+  "J14_direct": {
+   "wins": 58,
+   "episodes": 72,
+   "win_rate": 0.806,
+   "wrong_touches_per_episode": 0.5,
+   "mean_moves": 23.5,
+   "mean_score": 113.6,
+   "seconds": 8.3
+  },
+  "J21_field": {
+   "wins": 72,
+   "episodes": 72,
+   "win_rate": 1.0,
+   "wrong_touches_per_episode": 0.0,
+   "mean_moves": 12.7,
+   "mean_score": 164.6,
+   "seconds": 4.2
+  },
+  "J21_direct": {
+   "wins": 72,
+   "episodes": 72,
+   "win_rate": 1.0,
+   "wrong_touches_per_episode": 0.0,
+   "mean_moves": 12.7,
+   "mean_score": 164.6,
+   "seconds": 4.1
+  }
+ }
+}

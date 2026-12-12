@@ -18,6 +18,7 @@ no superposition. Field minus direct is what the fusion costs.
 import numpy as np
 from creature import Creature
 from field import is_item
+from riddle import LIMIT
 
 
 class RiddleCreature(Creature):
@@ -57,7 +58,10 @@ class RiddleCreature(Creature):
         target = None
         if cands:
             c = max(cands, key=self.landscape.get)
-            good = self.landscape[c] >= self.accept * self.best_possible
+            # patience: early on, hold out for something near the best of all 18 things; as the
+            # move budget runs out, settle for the best thing already found
+            left = max(0.0, 1.0 - self.t / LIMIT)
+            good = self.landscape[c] >= self.accept * left * self.best_possible
             if good or not f.frontier():
                 target = c
         if target is not None:
