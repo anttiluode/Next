@@ -92,13 +92,14 @@ eyes_reflex reproduces School's published numbers exactly. Wins out of 12:
 | School: qwen_probe_L10 | 12 | 0 | 12 | 0 | 12 | 36/60 | – |
 | School: text_probe | 12 | 0 | 12 | 0 | 4 | 28/60 | – |
 | School: qwen_say, qwen_imagine | 0 | 0 | 0 | 0 | 0 | 0/60 | – |
-| **next** | 12 | **12** | 12 | **12** | 11 | **59/60** | 12 |
-| next_nosweep | 12 | 12 | 12 | 12 | 11 | 59/60 | 12 |
+| **next** | 12 | **12** | 12 | **12** | 12 | **60/60** | 12 |
+| next_nosweep | 12 | 12 | 12 | 12 | 12 | 60/60 | 12 |
 | next_no_efference (memory never turns or moves) | 0 | 0 | 0 | 0 | 0 | 0/60 | 11 |
-| next_vision_only (no efference copy; eyes and map re-find the pose) | 12 | 7 | 12 | 12 | 8 | 51/60 | 10 |
-| next_dizzy (believes turns are 60°; eyes correct it) | 12 | 12 | 12 | 12 | 7 | 55/60 | 12 |
-| next_dizzy_uncorrected | 12 | 0 | 0 | 0 | 0 | 12/60 | 12 |
+| next_vision_only (no efference copy; eyes and map re-find the pose) | 5 | 12 | 12 | 4 | 12 | 45/60 | 8 |
+| next_dizzy (believes turns are 60°; eyes correct it) | 12 | 12 | 12 | 12 | 12 | 60/60 | 12 |
+| next_dizzy_uncorrected | 12 | 0 | 0 | 0 | 0 | 12/60 | 11 |
 
+On a wider run (`--episodes 6`, 36 layouts per room) next wins 180/180 on LilBud's rooms.
 Full numbers are in `runs/next-*/next_report.json`.
 
 ## Honest ledger
@@ -110,22 +111,22 @@ Full numbers are in `runs/next-*/next_report.json`.
   when you turn. That's Experiment 6's slow field, which blended but never moved.
 - The motor table is learned from vision alone, the same on every seed.
 - A wrong sense of turning (60° believed, 90° real) drops it to 12/60. Letting the eyes check
-  each turn brings it back to 55/60, and the gains climb back toward 90° during each room
-  (70–88° by the end).
+  each turn brings it back to 60/60. The eyes overrule the body only when their turn fits the
+  two views clearly better than the commanded one; in an open meadow every turn looks alike,
+  and then the body's command stands.
+- After a respawn or any eight ticks without a step, it searches its whole map for where it
+  is, instead of trusting a pose that has gone wrong.
 
 **Null or weaker**
 - **Sweeps change nothing measurable here.** next and next_nosweep make identical choices in
   every room. On a 4-direction grid, looking at the two side cells picks the same turn the
   sweeps pick. Sweeps would matter in a continuous world with many headings; this grid isn't one.
 - **Pursuit sweeps don't lead the body.** In the first three ticks after losing the firefly,
-  the sweep centre is 38.6° off its true bearing and the body is 38.4° off. The body already
-  turns toward the remembered firefly on the next tick, so there's nothing to lead into. The
-  narrowing and speed-up run and are visible in the viewer, but they aren't earning anything yet.
-- **Reversal Meadow is slower than the memoryless rules.** It wins 11/12 but scores 60.8 against
-  eyes_reflex's 109.6, because after each respawn it spends ticks re-finding home.
-- **Vision is very strong in this world.** Without any efference copy, eyes plus map still win
-  51/60, because 90° turns and distinctive views make a pose easy to recognise. The efference
-  copy matters most where vision is ambiguous, and this world has little of that.
+  the sweep centre and the body are equally far off its true bearing, because the body
+  already turns toward the remembered firefly on the next tick. The narrowing and speed-up
+  run and are visible in the viewer, but they aren't earning anything yet.
+- **Reversal Meadow scores a little lower than the memoryless rules** (98.8 vs 109.6), because
+  after each respawn it spends ticks re-finding home.
 - **Firefly Chase is easy.** Everyone but random catches it. It works as a pursuit demo, not a test.
 
 **Not new**
@@ -140,11 +141,67 @@ Full numbers are in `runs/next-*/next_report.json`.
   School gave every rival.
 - The 90° spacing of the three rays is anatomy.
 
+## Riddle Garden: does Qwen's J-space fuse with the field?
+
+```powershell
+python3.13 -m pip install torch transformers==4.57.6
+python3.13 meaning.py          # once, GPU: Qwen3-1.7B vectors for 18 things and 36 riddles (a few minutes)
+python3.13 riddle_exam.py      # CPU, a few minutes: writes runs/riddle-<time>/riddle_report.json
+python3.13 watch.py --riddle   # watch it, with J14 vectors (--readout word / oracle / random, --direct)
+```
+
+The garden is an open meadow with four trees and four things drawn from 18 (apple, key, bread,
+knife, cup, shoe, rope, fish, bone, coin, flower, book, lamp, hammer, ball, hat, clock, spoon).
+The goal is only a riddle ("Find what tells you the time."), and no riddle contains any
+thing's name, even inside another word. The body and slow field are unchanged; the creature
+still sees the *names* of things in its rays. Wrong things cost 20 points.
+
+**How meaning enters the field.** Each seen thing is bound as w ⊗ p(x): its vector from Qwen
+times the grid code of its place. The riddle becomes a query q. The field gives a meaning
+landscape over the creature's own map:
+
+  V(x) = q · M p(x) = Σᵢ (q · wᵢ) k(xᵢ, x),  where k(x, x′) = p(x) · p(x′)
+
+That is Qwen's preference for each thing, smeared over space by the grid kernel. The kernel
+leaks +0.26 to the next cell, about 0 at two cells, and about −0.2 at three or four. The
+creature walks to the remembered thing where V is highest if it reaches 0.8 of what the best
+of the 18 could score, and keeps exploring otherwise.
+
+**Readouts.**
+- **word:** q is the final normed state where Qwen is about to name the answer, and w is the
+  unembedding row, so q · w is the logit.
+- **J7 / J14 / J21:** the J-lens at that block. w is the average gradient of the thing's logit
+  with respect to the block's state, fit on 12 neutral riddles about *other* things, so the
+  lens never sees a test riddle.
+- **text:** Qwen's exact probability of the full answer word, with no vectors. This is the
+  language-only ceiling.
+- **oracle** (the query *is* the answer's vector) and **random** vectors bracket everything.
+
+The headline readouts, fixed before any Qwen run, are word and J14 through the field.
+
+**What the report answers, kept apart:**
+1. **language:** does Qwen know the answer? Top-1 of all 18, and of the 4 actually present.
+2. **fusion:** with the 4 things bound at their places, does the peak of V land on the thing
+   Qwen picks by name? `top1_of_4_through_field` against `top1_of_4_by_name` is exactly what
+   superposing meaning in space costs (or gains).
+3. **moving:** wins, wrong touches and moves, for every readout through the field and
+   directly by name (`_direct`). Field minus direct is the fusion's effect on behaviour.
+
+Before Qwen, the brackets (72 gardens: 36 riddles × 2 layouts):
+
+| class | language top-1 of 4 | wins | wrong touches / episode |
+|---|---:|---:|---:|
+| oracle_field | 1.00 | 72/72 | 0.00 |
+| random_field | 0.18 | 15/72 | 0.51 |
+| random_direct | 0.17 | 16/72 | 0.44 |
+
+The whole Qwen path (states, J-lens gradients, exact answer probabilities, left padding)
+is tested on a tiny random Qwen3, which lands at chance as it should. The real numbers come
+from Qwen3-1.7B on the 3060.
+
 ## Where this leads
 
-1. **Qwen as the *what*.** Swap the stand-in word vectors for Qwen J-vectors and give goals
-   only in language that needs meaning ("go to what opens the gate"). The field does the
-   walking. Qwen's part is tested on its own, so a win isn't credited to the map.
+1. **Qwen as the *what*:** built, see Riddle Garden. Next is reading its report.
 2. **Pictures instead of words.** DeiT views rotated into J-space (Experiment 6's bridge),
    bound to grid places. The Procrustes version of babbling then learns d×d generators instead
    of two numbers per button.

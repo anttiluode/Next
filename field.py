@@ -17,14 +17,21 @@ import zlib
 import numpy as np
 from ring import unit
 
-FLOOR = {"path", "apple", "purple mushroom", "red mushroom", "blue mushroom", "key", "firefly"}
-ITEMS = FLOOR - {"path"}
 SOLID = {"tree", "glass", "gate", "locked gate"}
 
 
+def is_floor(kind):
+    """Anything seen that is not solid can be walked on: path, or a thing lying there."""
+    return kind != "" and kind not in SOLID
+
+
+def is_item(kind):
+    return is_floor(kind) and kind not in ("path", "firefly")
+
+
 def shape(kind):
-    """What a cell looks like for pose matching. Items can move, so they count as floor."""
-    if kind in FLOOR:
+    """What a cell looks like for pose matching. Things can move, so they count as floor."""
+    if is_floor(kind):
         return "floor"
     if kind in ("gate", "locked gate"):
         return "gate"
@@ -98,7 +105,7 @@ class SlowField:
 
     def frontier(self):
         """Never-seen cells next to known floor: the edge of what it knows."""
-        known = np.isin(self.kind, list(FLOOR))
+        known = self.floor_mask()
         unseen = self.kind == ""
         edge = np.zeros_like(known)
         edge[1:, :] |= known[:-1, :]
@@ -107,8 +114,14 @@ class SlowField:
         edge[:, :-1] |= known[:, 1:]
         return [tuple(c) for c in np.argwhere(unseen & edge)]
 
+    def floor_mask(self):
+        return (self.kind != "") & ~np.isin(self.kind, list(SOLID))
+
     def floor_cells(self):
-        return [tuple(c) for c in np.argwhere(np.isin(self.kind, list(FLOOR)))]
+        return [tuple(c) for c in np.argwhere(self.floor_mask())]
+
+    def item_cells(self):
+        return [tuple(c) for c in np.argwhere(self.floor_mask() & ~np.isin(self.kind, ["path", "firefly"]))]
 
 
 def wave(field, targets, blocked, unknown_cost=1.5):
@@ -144,10 +157,18 @@ def wave(field, targets, blocked, unknown_cost=1.5):
 
 
 class WordMemory:
-    def __init__(self, grid, dim=64, seed=11):
+    """vectors: optional {word: vector}. Words it lacks get a fixed random unit vector."""
+
+    def __init__(self, grid, dim=64, seed=11, vectors=None):
+        self.vectors = dict(vectors or {})
+        if self.vectors:
+            dim = len(next(iter(self.vectors.values())))
         self.grid, self.dim, self.seed = grid, dim, seed
         self.M = np.zeros((dim, grid.dim))
-        self.vectors = {}
+
+    def content(self, place):
+        """What the memory holds at a place: M p(x), a vector in word space."""
+        return self.M @ self.code(place)
 
     def vec(self, word):
         if word not in self.vectors:

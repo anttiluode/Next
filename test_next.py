@@ -117,9 +117,87 @@ def test_viewer_renders_headless(tmp_path):
     os.environ["SDL_VIDEODRIVER"] = "dummy"
     import argparse
     from watch import Show
-    out = tmp_path / "frame.png"
-    Show(argparse.Namespace(room=3, seed=500, dizzy=True, fps=3, shot=str(out), steps=8)).run()
-    assert out.exists() and out.stat().st_size > 10_000
+    for name, extra in (("forest.png", dict(room=3, riddle=False)), ("riddle.png", dict(room=None, riddle=True))):
+        out = tmp_path / name
+        Show(argparse.Namespace(seed=500, dizzy=True, fps=3, shot=str(out), steps=8, readout="oracle", direct=False, **extra)).run()
+        assert out.exists() and out.stat().st_size > 10_000
+
+
+# ---------------------------------------------------------------- Riddle Garden
+
+
+def test_riddles_never_name_a_thing():
+    import riddle
+    for rs in riddle.RIDDLES.values():
+        for r in rs:
+            words = re.findall(r"[a-z]+", r.lower())
+            for v in riddle.VOCAB:
+                assert not any(w.startswith(v) or w.endswith(v) and v != "hat" for w in words), (v, r)
+
+
+def test_gardens_are_solvable_and_fixed():
+    import riddle
+    for t, r in riddle.riddle_list():
+        a, b = riddle.make(t, r, 0), riddle.make(t, r, 0)
+        assert a.solvable() and a.items == b.items and t in a.items.values()
+
+
+def test_oracle_vectors_walk_to_the_answer():
+    import meaning, riddle
+    from semantic import RiddleCreature
+    gains = babble.gains(babble.fit(babble.collect()))
+    ro = meaning.oracle_readout()
+    wins = 0
+    for t, r in riddle.riddle_list()[:12]:
+        room = riddle.make(t, r, 0)
+        me = RiddleCreature(ro, r, gains=gains)
+        me.start(room)
+        while not room.done:
+            room.act(me.act())
+            if not room.done:
+                me.sense(room)
+        wins += room.win
+    assert wins >= 11
+
+
+def test_riddle_creature_never_reads_the_room():
+    src = Path(__file__).with_name("semantic.py").read_text()
+    assert not re.findall(r"room\.(\w+)", src)
+
+
+def test_qwen_vectors_on_a_tiny_random_qwen():
+    """The whole Qwen path (states, J-lens gradients, exact answer probabilities) on a tiny model."""
+    try:
+        import torch
+        from transformers import Qwen3Config, Qwen3ForCausalLM
+    except ImportError:
+        return
+    import zlib
+    import meaning
+
+    class Tok:
+        eos_token_id = 0
+
+        def encode(self, text, add_special_tokens=False):
+            out = []
+            for i, piece in enumerate(text.replace("\n", " \n ").split(" ")):
+                if piece:
+                    word = (" " if i else "") + piece
+                    out.append(1 + zlib.crc32(word.encode()) % 299)
+            return out
+
+    torch.manual_seed(0)
+    cfg = Qwen3Config(vocab_size=300, hidden_size=32, intermediate_size=64, num_hidden_layers=24,
+                      num_attention_heads=4, num_key_value_heads=2, head_dim=8, tie_word_embeddings=False)
+    q = meaning.Qwen(Qwen3ForCausalLM(cfg), Tok())
+    a, _ = q.states([meaning.prompt("Find what tells you the time."), meaning.prompt("Go to the round red fruit.")])
+    b, _ = q.states([meaning.prompt("Find what tells you the time.")])
+    assert np.abs(a[14][0] - b[14][0]).max() < 1e-4  # left padding changes nothing
+    data = meaning.compute(q)
+    assert data["J14_w"].shape == (18, 32) and data["J14_q"].shape == (36, 32) and data["text"].shape == (36, 18)
+    assert np.abs(data["J14_w"]).sum() > 0
+    ros = meaning.readouts(data)
+    assert set(ros) >= {"word", "J7", "J14", "J21", "oracle", "random"}
 
 
 if __name__ == "__main__":

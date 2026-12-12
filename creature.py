@@ -27,7 +27,7 @@ import numpy as np
 from forest import rays, wanted, bad
 from ring import HeadingRing, unit, wrap
 from gridcode import GridCode
-from field import SlowField, WordMemory, wave, ITEMS
+from field import SlowField, WordMemory, wave, is_item
 from sweep import ThetaSweep, DEG
 from babble import view_cells, TURNS
 
@@ -71,7 +71,7 @@ class Creature:
     def start(self, room):
         self.ring, self.grid = HeadingRing(), GridCode()
         self.field = SlowField()
-        self.memory = WordMemory(self.grid)
+        self.memory = WordMemory(self.grid, vectors=getattr(self, "word_vectors", None))
         self.sweep = ThetaSweep()
         self.x, self.th = np.zeros(2), 0.0
         self.t, self.last_action, self.choice = 0, None, "wait"
@@ -102,9 +102,9 @@ class Creature:
                 self.grid.transport(step * unit(self.ring.angle))
         self.conflict = 0.0
         if a in ("left", "right") and self.correct and self.prev_seen is not None:
-            seen_turn = self.seen_turn(self.prev_seen, seen)
+            believed = self.gains[a][0] if self.efference else 0.0
+            seen_turn = self.seen_turn(self.prev_seen, seen, believed)
             if seen_turn is not None:
-                believed = self.gains[a][0] if self.efference else 0.0
                 self.conflict = wrap(seen_turn - believed)
                 if abs(self.conflict) > 1e-6:
                     self.ring.rotate(self.conflict)  # trust the eyes for this turn
@@ -114,9 +114,10 @@ class Creature:
         self.prev_seen = seen
         th = self.ring.angle
         x, _ = self.grid.decode(self.x)
+        self.on_feedback(fb, x)
         if fb.startswith("picked up"):
             c = self.field.cell(x)
-            if self.field.kind[c] in ITEMS:
+            if is_item(self.field.kind[c]):
                 self.memory.unbind(self.field.kind[c], self.field.place(c))
             self.field.kind[c] = "path"
 
@@ -125,9 +126,16 @@ class Creature:
         self.surprise = e
         self.dizzy = 0.85 * self.dizzy + 0.15 * min(1.0, e + abs(self.conflict) / (np.pi / 2))
         moved = None
-        if self.correct and n >= 3 and e > 0:
+        recent = [l["action"] for l in self.log[-8:]]
+        self.stuck = len(recent) == 8 and "forward" not in recent
+        if self.correct and self.stuck and n >= 4:
+            far = self.relocate(x, seen)  # eight ticks without a step: am I where I think I am?
+            if far is not None and np.linalg.norm(far[0] - x) + abs(wrap(far[1] - th)) > 1e-6:
+                moved = far
+                self.relocations += 1
+        if moved is None and self.correct and n >= 3 and e > 0:
             moved = self.nearby(x, th, seen, e, n)
-            if e > 0.4 and n >= 4:
+            if e > 0.25 and n >= 4:
                 far = self.relocate(x, seen)  # big surprise: maybe it was moved; compare
                 if far is not None and (moved is None or far[4] > moved[4] + 1):
                     moved = far
@@ -141,9 +149,9 @@ class Creature:
 
         for c, old, new in self.field.write((self.x, self.th), seen, self.t):
             p = self.field.place(c)
-            if old in ITEMS:
+            if is_item(old):
                 self.memory.unbind(old, p)
-            if new in ITEMS:
+            if is_item(new):
                 self.memory.bind(new, p)
         self.track_firefly(seen, x0, th0)
         self.choice = self.decide(room)
@@ -153,6 +161,9 @@ class Creature:
                              fly_age=None if self.fly is None else self.t - self.fly["t"],
                              goal_bearing=None if self.goal_place is None else bearing_to(self.x, self.goal_place)))
         self.t += 1
+
+    def on_feedback(self, fb, x):
+        """Hook for subclasses: the feedback line, at the place it believes it is now."""
 
     def nearby(self, x, th, seen, e, n0):
         """Small pose corrections: within 60 degrees and one cell. None if nothing helps.
@@ -178,25 +189,37 @@ class Creature:
             fine = search(best[3], np.arange(-10, 10.1, 2.5) * DEG, [(best[2], bool(np.any(best[2] != x)))])
             if fine is not None and fine[0] <= best[0]:
                 best = fine
-        if best and best[1] <= 0.2 and best[1] + 0.1 < e:
+        turned = abs(wrap(best[3] - th)) if best else 0.0
+        enough = best and best[1] <= (0.2 if turned <= 15 * DEG else 0.0) and (turned <= 15 * DEG or n0 >= 5)
+        if enough and best[1] + 0.1 < e:
             return best[2], best[3], "near", best[1], best[4]
         return None
 
-    def seen_turn(self, before, after):
-        """Reafference: the turn that best maps the last view onto this one, if it is clear.
+    def seen_turn(self, before, after, believed):
+        """Reafference: the turn that best maps the last view onto this one.
 
-        This compares two looks only, with no map, the way the eyes report a turn. The
-        difference from the commanded turn is the conflict a body feels as dizziness."""
+        This compares two looks only, with no map, the way the eyes report a turn. The eyes
+        overrule the body only when their turn fits clearly better than the commanded one;
+        in an open meadow, standing still and turning can look the same. The difference
+        from the commanded turn is the conflict a body feels as dizziness."""
         old = view_cells(before)
-        scores = []
-        for turn in TURNS:
+
+        def fit(turn):
             new = view_cells(after, heading=turn)
             shared = [c for c in new if c in old]
-            agree = sum(new[c] == old[c] for c in shared)
-            scores.append(agree - 5 * (len(shared) - agree))
-        order = np.argsort(scores)[::-1]
-        if scores[order[0]] >= 3 and scores[order[0]] - scores[order[1]] >= 3:
-            return float(TURNS[order[0]])
+            if len(shared) < 4:
+                return None  # too little overlap to judge this turn
+            return sum(new[c] == old[c] for c in shared) / len(shared)
+
+        rates = {float(t): fit(t) for t in TURNS}
+        valid = {t: r for t, r in rates.items() if r is not None}
+        if not valid:
+            return None
+        top = max(valid.values())
+        best = min((t for t, r in valid.items() if r >= top - 1e-9), key=lambda t: abs(wrap(t - believed)))
+        mine = fit(believed)
+        if top >= 0.9 and (mine is None or mine < top - 0.15) and abs(wrap(best - believed)) > 1e-6:
+            return best
         return None
 
     def relocate(self, x, seen):
@@ -238,7 +261,11 @@ class Creature:
             self.fly = dict(p=p, v=np.zeros(2), t=self.t)
 
     # ------------------------------------------------------------------ 5: decide
-    def decide(self, room):
+    def goal(self, room):
+        """What it wants and where: (targets, passable). Sets conf, goal_place and mode.
+
+        The forest creature takes the goal word from the rule School gave every rival.
+        Subclasses (the riddle creature) replace this with a goal that is only a vector."""
         goal = wanted(room)
         f = self.field
 
@@ -260,17 +287,20 @@ class Creature:
         elif goal == "gate":
             targets = [tuple(c) for c in np.argwhere(np.isin(f.kind, ["gate", "locked gate"]))]
             self.conf = 1.0 if targets else 0.0
-        elif goal in ITEMS:
+        elif is_item(goal):
             place, strength = self.memory.where(goal, [f.place(c) for c in f.floor_cells()])
             if place is not None and strength > 0.6 and f.get(f.cell(place)) == goal:
                 targets, self.conf, self.goal_place = [f.cell(place)], 1.0, place
         if targets and self.goal_place is None:
             self.goal_place = f.place(targets[0])
+        self.mode = ("PURSUIT" if goal == "firefly" else "HOMING") if targets else "EXPLORE"
+        return targets, passable
+
+    def decide(self, room):
+        f = self.field
+        targets, passable = self.goal(room)
         if not targets:
             targets = f.frontier()
-            self.mode = "EXPLORE"
-        else:
-            self.mode = "PURSUIT" if goal == "firefly" else "HOMING"
         if not targets:  # everything seen and goal unknown: go look again where it is stalest
             floor = f.floor_cells()
             if floor:
@@ -293,6 +323,9 @@ class Creature:
             return "forward"
         if not np.isfinite(D[here]):
             return "left"
+        if getattr(self, "stuck", False):
+            self.mode = "LOST"
+            return "left"  # stop dithering: turn one way and look all around
         if self.use_sweeps:
             best = self.sweep.run(self.x, self.th, D, f, passable, self.bearing, self.conf)
             if self.sweep.alpha > self.sweep.width(self.conf) + 1e-9:

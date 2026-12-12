@@ -4,6 +4,8 @@ python watch.py                 all six rooms in a loop
 python watch.py --room 1        Glass Gap only
 python watch.py --dizzy         start with a wrong sense of turning (60 degrees, really 90)
 python watch.py --shot out.png --steps 12 --room 3   save one frame and exit (no window needed)
+python watch.py --riddle                 Riddle Garden with Qwen's J14 vectors (run meaning.py first)
+python watch.py --riddle --readout word  ... or the final-layer word vectors, oracle, random
 
 Keys: SPACE pause   RIGHT one tick while paused   N next room   D dizzy on/off
       C eyes check turns on/off   S sweeps on/off   F faster/slower   ESC quit
@@ -27,19 +29,23 @@ from forest import ROOMS, Room
 from creature import Creature
 from ring import unit
 import babble
+import meaning
+from riddle import riddle_list, make
+from semantic import RiddleCreature
 
 W, H = 1280, 720
 PANEL = 500
 BG = (14, 20, 18)
 INK = (226, 232, 222)
 DIM = (120, 132, 122)
+THING = (205, 180, 120)
 COLORS = {
     "tree": (36, 92, 52), "glass": (120, 190, 220), "path": (58, 52, 40), "apple": (220, 60, 60),
     "purple mushroom": (160, 80, 200), "red mushroom": (230, 70, 70), "blue mushroom": (70, 120, 240),
     "key": (240, 200, 60), "gate": (200, 160, 90), "locked gate": (140, 100, 60), "firefly": (250, 240, 120),
 }
 MODE_COLORS = {"EXPLORE": (120, 200, 160), "HOMING": (240, 200, 90), "PURSUIT": (250, 120, 90),
-               "SCAN": (150, 160, 250), "DOUBT": (240, 110, 200)}
+               "SCAN": (150, 160, 250), "DOUBT": (240, 110, 200), "LOST": (255, 90, 90)}
 
 
 class Show:
@@ -54,7 +60,15 @@ class Show:
         self.small = pg.font.SysFont("dejavusans,arial", 13)
         self.args = args
         self.gains = babble.load() or babble.gains(babble.fit(babble.collect()))
-        self.rooms = [args.room] if args.room is not None else list(range(len(ROOMS)))
+        self.riddles = riddle_list() if args.riddle else None
+        if args.riddle:
+            data = meaning.load()
+            pool = meaning.readouts(data) if data is not None else {"oracle": meaning.oracle_readout(), "random": meaning.random_readout()}
+            name = args.readout if args.readout in pool else ("J14" if "J14" in pool else "oracle")
+            if args.readout != name:
+                print(f"readout {args.readout} not available (run python meaning.py); using {name}")
+            self.readout = pool[name]
+        self.rooms = list(range(len(self.riddles))) if args.riddle else [args.room] if args.room is not None else list(range(len(ROOMS)))
         self.k, self.match = 0, 0
         self.dizzy, self.check, self.sweeps = args.dizzy, True, True
         self.trace = []
@@ -62,13 +76,19 @@ class Show:
 
     def new_room(self):
         idx = self.rooms[self.k % len(self.rooms)]
-        self.room = Room(idx, self.args.seed, self.match)
-        self.me = Creature(gains=self.gains, turn_error=2 / 3 if self.dizzy else 1.0,
-                           correct=self.check, sweeps=self.sweeps)
+        body = dict(gains=self.gains, turn_error=2 / 3 if self.dizzy else 1.0, correct=self.check, sweeps=self.sweeps)
+        if self.riddles:
+            target, text = self.riddles[idx]
+            self.room = make(target, text, self.args.seed + self.match)
+            self.me = RiddleCreature(self.readout, text, through_field=not self.args.direct, **body)
+            self.rows = 9
+        else:
+            self.room = Room(idx, self.args.seed, self.match)
+            self.me = Creature(**body)
+            self.rows = len(ROOMS[idx]["rows"])
         self.me.start(self.room)
         self.trace, self.pause_left = [], 0
-        rows = len(ROOMS[idx]["rows"])
-        self.c = min(52, PANEL // rows)
+        self.c = min(52, PANEL // self.rows)
 
     def tick(self):
         r = self.room
@@ -90,14 +110,13 @@ class Show:
         self.screen.blit((font or self.font).render(s, True, color), (x, y))
 
     def room_origin(self, panel_x):
-        rows = len(ROOMS[self.room.index]["rows"])
-        size = rows * self.c
+        size = self.rows * self.c
         return panel_x + (PANEL - size) // 2, 80 + (PANEL - size) // 2
 
     def draw_forest(self):
         pg, r = self.pg, self.room
         ox, oy = self.room_origin(20)
-        rows = len(ROOMS[r.index]["rows"])
+        rows = self.rows
         for y in range(rows):
             for x in range(rows):
                 p = (x, y)
@@ -106,7 +125,12 @@ class Show:
                     kind = "gate" if r.key else "locked gate"
                 pg.draw.rect(self.screen, COLORS[kind], (ox + x * self.c, oy + y * self.c, self.c - 2, self.c - 2))
                 if p in r.items:
-                    pg.draw.circle(self.screen, COLORS[r.items[p]], (ox + x * self.c + self.c // 2, oy + y * self.c + self.c // 2), self.c // 3)
+                    cx, cy = ox + x * self.c + self.c // 2, oy + y * self.c + self.c // 2
+                    pg.draw.circle(self.screen, COLORS.get(r.items[p], THING), (cx, cy), self.c // 3)
+                    if r.items[p] == getattr(r, "target", None):
+                        pg.draw.circle(self.screen, (255, 235, 110), (cx, cy), self.c // 3 + 4, 2)
+                    if r.items[p] not in COLORS:
+                        self.label(r.items[p], cx, cy)
         for a, b in zip(r.trail, r.trail[1:]):
             pg.draw.line(self.screen, (90, 110, 100), (ox + a[0] * self.c + self.c // 2, oy + a[1] * self.c + self.c // 2),
                          (ox + b[0] * self.c + self.c // 2, oy + b[1] * self.c + self.c // 2), 2)
@@ -118,7 +142,6 @@ class Show:
         f = me.field
         ox, oy = self.room_origin(540)
         sx, sy = r.start
-        rows = len(ROOMS[r.index]["rows"])
         clip = pg.Rect(540, 80, PANEL, PANEL)
         self.screen.set_clip(clip)
 
@@ -132,11 +155,19 @@ class Show:
             kind, conf = f.kind[c], f.conf[c]
             p = f.place(c)
             cx, cy = at(p)
-            base = np.array(COLORS.get(kind, (80, 80, 80)), float)
+            thing = kind not in ("tree", "glass", "path", "gate", "locked gate")
+            base = np.array(COLORS["path"] if thing else COLORS.get(kind, (80, 80, 80)), float)
             col = tuple(int(v) for v in base * (0.35 + 0.65 * conf))
             pg.draw.rect(self.screen, col, (cx - self.c // 2, cy - self.c // 2, self.c - 2, self.c - 2))
-            if kind in COLORS and kind not in ("tree", "glass", "path", "gate", "locked gate"):
-                pg.draw.circle(self.screen, COLORS[kind], (cx, cy), self.c // 3)
+            if thing:
+                pg.draw.circle(self.screen, COLORS.get(kind, THING), (cx, cy), self.c // 3)
+                if kind not in COLORS:
+                    self.label(kind, cx, cy)
+            land = getattr(me, "landscape", {})
+            if c in land:  # the meaning landscape V(x) = q . M p(x) at this thing
+                v = land[c] / max(abs(getattr(me, "best_possible", 1.0)), 1e-9)
+                good = v >= getattr(me, "accept", 0.8)
+                self.label(f"{v:+.2f}", cx, cy - self.c // 2 + 7, (120, 255, 160) if good else (255, 150, 150))
             if D is not None and np.isfinite(D[c]) and kind == "path":
                 glow = int(45 * (1 - D[c] / top))
                 if glow > 0:
@@ -163,6 +194,14 @@ class Show:
         self.text(mode, 540, 600, MODE_COLORS.get(mode, INK), self.big)
         self.text(f"sweeps {len(me.sweep.last)}/tick   width ±{np.degrees(me.sweep.alpha):.0f}°   pursuit {me.conf:.2f}",
                   680, 606, DIM)
+        if hasattr(me, "landscape"):
+            how = "through the field" if me.through_field else "by name"
+            self.text(f"meaning: {self.readout.name} vectors, read {how}.  Numbers = V(x) / best possible; go at {me.accept:.1f}",
+                      540, 632, DIM, self.small)
+
+    def label(self, word, x, y, color=(20, 20, 20)):
+        img = self.small.render(word, True, color)
+        self.screen.blit(img, (x - img.get_width() // 2, y - img.get_height() // 2))
 
     def title(self, big, small, x):
         self.text(big, x, 46, INK, self.big)
@@ -289,6 +328,9 @@ def main():
     p.add_argument("--seed", type=int, default=500)
     p.add_argument("--dizzy", action="store_true")
     p.add_argument("--fps", type=int, default=3)
+    p.add_argument("--riddle", action="store_true", help="Riddle Garden: goals are riddles, meaning from Qwen vectors")
+    p.add_argument("--readout", default="J14", help="word, J7, J14, J21, oracle or random (with --riddle)")
+    p.add_argument("--direct", action="store_true", help="read each thing's score by name instead of through the field")
     p.add_argument("--shot", default=None, help="save one frame to this PNG and exit")
     p.add_argument("--steps", type=int, default=10, help="ticks before --shot")
     args = p.parse_args()

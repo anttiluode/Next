@@ -1,6 +1,6 @@
 {
  "config": {
-  "created": "2026-12-12T18:47:14",
+  "created": "2026-12-12T19:19:23",
   "exam_seeds": [
    500,
    501,
@@ -297,40 +297,40 @@
     },
     "Reversal Meadow": {
      "episodes": 12,
-     "wins": 11,
-     "mean_score": 60.8,
+     "wins": 12,
+     "mean_score": 98.8,
      "mean_moves": 60.0,
      "bumps_per_episode": 0.0,
-     "good_mushrooms": 38,
-     "corrections_per_episode": 6.0,
-     "relocations_per_episode": 4.67,
-     "mean_surprise": 0.052,
+     "good_mushrooms": 59,
+     "corrections_per_episode": 10.67,
+     "relocations_per_episode": 7.33,
+     "mean_surprise": 0.078,
      "learned_turn_deg": 90.0
     },
     "Firefly Chase": {
      "episodes": 12,
      "wins": 12,
-     "mean_score": 192.7,
-     "mean_moves": 13.7,
+     "mean_score": 192.0,
+     "mean_moves": 14.0,
      "bumps_per_episode": 0.0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
      "mean_surprise": 0.0,
      "learned_turn_deg": 90.0,
-     "hidden_1to3_ticks": 33,
-     "sweep_error_deg": 38.6,
-     "body_error_deg": 38.4,
-     "memory_error_deg": 38.7,
-     "firefly_view_change_mine": 1.44,
-     "firefly_view_change_its": 0.31
+     "hidden_1to3_ticks": 34,
+     "sweep_error_deg": 47.8,
+     "body_error_deg": 47.3,
+     "memory_error_deg": 35.2,
+     "firefly_view_change_mine": 1.39,
+     "firefly_view_change_its": 0.3
     }
    },
    "lilbud_rooms": {
-    "wins": 59,
+    "wins": 60,
     "episodes": 60,
-    "mean_score": 133.9
+    "mean_score": 141.5
    },
-   "seconds": 5.8
+   "seconds": 5.7
   },
   "next_nosweep": {
    "rooms": {
@@ -380,40 +380,40 @@
     },
     "Reversal Meadow": {
      "episodes": 12,
-     "wins": 11,
-     "mean_score": 60.8,
+     "wins": 12,
+     "mean_score": 98.8,
      "mean_moves": 60.0,
      "bumps_per_episode": 0.0,
-     "good_mushrooms": 38,
-     "corrections_per_episode": 6.0,
-     "relocations_per_episode": 4.67,
-     "mean_surprise": 0.052,
+     "good_mushrooms": 59,
+     "corrections_per_episode": 10.67,
+     "relocations_per_episode": 7.33,
+     "mean_surprise": 0.078,
      "learned_turn_deg": 90.0
     },
     "Firefly Chase": {
      "episodes": 12,
      "wins": 12,
-     "mean_score": 192.7,
-     "mean_moves": 13.7,
+     "mean_score": 192.3,
+     "mean_moves": 13.8,
      "bumps_per_episode": 0.0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
      "mean_surprise": 0.0,
      "learned_turn_deg": 90.0,
-     "hidden_1to3_ticks": 33,
-     "sweep_error_deg": 38.6,
-     "body_error_deg": 38.4,
-     "memory_error_deg": 38.7,
+     "hidden_1to3_ticks": 34,
+     "sweep_error_deg": 37.5,
+     "body_error_deg": 42.5,
+     "memory_error_deg": 37.6,
      "firefly_view_change_mine": 1.44,
      "firefly_view_change_its": 0.31
     }
    },
    "lilbud_rooms": {
-    "wins": 59,
+    "wins": 60,
     "episodes": 60,
-    "mean_score": 134.4
+    "mean_score": 142.0
    },
-   "seconds": 5.5
+   "seconds": 5.6
   },
   "next_no_efference": {
    "rooms": {
@@ -436,7 +436,7 @@
      "bumps_per_episode": 0.0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.321,
+     "mean_surprise": 0.34,
      "learned_turn_deg": 90.0
     },
     "Key Hunt": {
@@ -447,7 +447,7 @@
      "bumps_per_episode": 0.0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.254,
+     "mean_surprise": 0.25,
      "learned_turn_deg": 90.0
     },
     "U-Turn": {
@@ -458,7 +458,7 @@
      "bumps_per_episode": 0.0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.224,
+     "mean_surprise": 0.33,
      "learned_turn_deg": 90.0
     },
     "Reversal Meadow": {
@@ -470,7 +470,7 @@
      "good_mushrooms": 0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.3,
+     "mean_surprise": 0.335,
      "learned_turn_deg": 90.0
     },
     "Firefly Chase": {
@@ -481,7 +481,7 @@
      "bumps_per_episode": 0.0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.28,
+     "mean_surprise": 0.285,
      "learned_turn_deg": 90.0,
      "hidden_1to3_ticks": 46,
      "sweep_error_deg": 63.1,
@@ -496,30 +496,30 @@
     "episodes": 60,
     "mean_score": 0.0
    },
-   "seconds": 12.3
+   "seconds": 12.0
   },
   "next_vision_only": {
    "rooms": {
     "Fruit Fork": {
      "episodes": 12,
-     "wins": 12,
-     "mean_score": 138.0,
-     "mean_moves": 11.0,
+     "wins": 5,
+     "mean_score": 57.5,
+     "mean_moves": 22.1,
      "bumps_per_episode": 0.0,
-     "corrections_per_episode": 5.58,
-     "relocations_per_episode": 0.0,
-     "mean_surprise": 0.219,
+     "corrections_per_episode": 4.42,
+     "relocations_per_episode": 6.42,
+     "mean_surprise": 0.107,
      "learned_turn_deg": 90.0
     },
     "Glass Gap": {
      "episodes": 12,
-     "wins": 7,
-     "mean_score": 71.2,
-     "mean_moves": 33.6,
+     "wins": 12,
+     "mean_score": 131.2,
+     "mean_moves": 24.4,
      "bumps_per_episode": 0.0,
-     "corrections_per_episode": 13.92,
-     "relocations_per_episode": 12.92,
-     "mean_surprise": 0.476,
+     "corrections_per_episode": 1.83,
+     "relocations_per_episode": 0.83,
+     "mean_surprise": 0.167,
      "learned_turn_deg": 90.0
     },
     "Key Hunt": {
@@ -528,58 +528,58 @@
      "mean_score": 184.0,
      "mean_moves": 18.0,
      "bumps_per_episode": 0.0,
-     "corrections_per_episode": 6.17,
-     "relocations_per_episode": 1.58,
-     "mean_surprise": 0.262,
+     "corrections_per_episode": 7.0,
+     "relocations_per_episode": 2.0,
+     "mean_surprise": 0.259,
      "learned_turn_deg": 90.0
     },
     "U-Turn": {
      "episodes": 12,
-     "wins": 12,
-     "mean_score": 146.0,
-     "mean_moves": 17.0,
+     "wins": 4,
+     "mean_score": 43.3,
+     "mean_moves": 35.0,
      "bumps_per_episode": 0.0,
-     "corrections_per_episode": 5.33,
-     "relocations_per_episode": 1.0,
+     "corrections_per_episode": 15.0,
+     "relocations_per_episode": 5.33,
      "mean_surprise": 0.158,
      "learned_turn_deg": 90.0
     },
     "Reversal Meadow": {
      "episodes": 12,
-     "wins": 8,
+     "wins": 12,
      "mean_score": 26.7,
      "mean_moves": 60.0,
      "bumps_per_episode": 0.0,
      "good_mushrooms": 18,
-     "corrections_per_episode": 12.67,
-     "relocations_per_episode": 7.58,
-     "mean_surprise": 0.175,
+     "corrections_per_episode": 15.0,
+     "relocations_per_episode": 9.92,
+     "mean_surprise": 0.141,
      "learned_turn_deg": 90.0
     },
     "Firefly Chase": {
      "episodes": 12,
-     "wins": 10,
-     "mean_score": 152.3,
-     "mean_moves": 25.5,
+     "wins": 8,
+     "mean_score": 121.0,
+     "mean_moves": 32.8,
      "bumps_per_episode": 0.0,
-     "corrections_per_episode": 5.17,
-     "relocations_per_episode": 0.67,
-     "mean_surprise": 0.154,
+     "corrections_per_episode": 15.58,
+     "relocations_per_episode": 11.33,
+     "mean_surprise": 0.198,
      "learned_turn_deg": 90.0,
-     "hidden_1to3_ticks": 53,
-     "sweep_error_deg": 59.7,
-     "body_error_deg": 48.8,
-     "memory_error_deg": 59.2,
-     "firefly_view_change_mine": 0.9,
-     "firefly_view_change_its": 0.66
+     "hidden_1to3_ticks": 62,
+     "sweep_error_deg": 76.3,
+     "body_error_deg": 56.0,
+     "memory_error_deg": 80.0,
+     "firefly_view_change_mine": 2.56,
+     "firefly_view_change_its": 2.22
     }
    },
    "lilbud_rooms": {
-    "wins": 51,
+    "wins": 45,
     "episodes": 60,
-    "mean_score": 113.2
+    "mean_score": 88.5
    },
-   "seconds": 10.3
+   "seconds": 13.0
   },
   "next_dizzy": {
    "rooms": {
@@ -600,10 +600,10 @@
      "mean_score": 140.7,
      "mean_moves": 19.7,
      "bumps_per_episode": 0.0,
-     "corrections_per_episode": 0.0,
+     "corrections_per_episode": 0.58,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.0,
-     "learned_turn_deg": 81.6
+     "mean_surprise": 0.006,
+     "learned_turn_deg": 79.4
     },
     "Key Hunt": {
      "episodes": 12,
@@ -611,10 +611,10 @@
      "mean_score": 184.0,
      "mean_moves": 18.0,
      "bumps_per_episode": 0.0,
-     "corrections_per_episode": 1.83,
+     "corrections_per_episode": 2.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.034,
-     "learned_turn_deg": 79.7
+     "mean_surprise": 0.023,
+     "learned_turn_deg": 78.1
     },
     "U-Turn": {
      "episodes": 12,
@@ -625,44 +625,44 @@
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
      "mean_surprise": 0.0,
-     "learned_turn_deg": 86.2
+     "learned_turn_deg": 82.5
     },
     "Reversal Meadow": {
      "episodes": 12,
-     "wins": 7,
-     "mean_score": 24.2,
+     "wins": 12,
+     "mean_score": 70.4,
      "mean_moves": 60.0,
      "bumps_per_episode": 0.0,
-     "good_mushrooms": 18,
-     "corrections_per_episode": 9.0,
-     "relocations_per_episode": 2.5,
-     "mean_surprise": 0.042,
-     "learned_turn_deg": 88.0
+     "good_mushrooms": 43,
+     "corrections_per_episode": 21.5,
+     "relocations_per_episode": 9.75,
+     "mean_surprise": 0.107,
+     "learned_turn_deg": 85.5
     },
     "Firefly Chase": {
      "episodes": 12,
      "wins": 12,
-     "mean_score": 192.7,
-     "mean_moves": 13.7,
+     "mean_score": 191.0,
+     "mean_moves": 14.5,
      "bumps_per_episode": 0.0,
-     "corrections_per_episode": 0.0,
-     "relocations_per_episode": 0.0,
-     "mean_surprise": 0.0,
-     "learned_turn_deg": 70.0,
-     "hidden_1to3_ticks": 33,
-     "sweep_error_deg": 38.6,
-     "body_error_deg": 38.4,
-     "memory_error_deg": 38.7,
-     "firefly_view_change_mine": 1.44,
-     "firefly_view_change_its": 0.31
+     "corrections_per_episode": 0.42,
+     "relocations_per_episode": 3.58,
+     "mean_surprise": 0.047,
+     "learned_turn_deg": 68.8,
+     "hidden_1to3_ticks": 35,
+     "sweep_error_deg": 50.3,
+     "body_error_deg": 47.2,
+     "memory_error_deg": 50.3,
+     "firefly_view_change_mine": 1.39,
+     "firefly_view_change_its": 0.3
     }
    },
    "lilbud_rooms": {
-    "wins": 55,
+    "wins": 60,
     "episodes": 60,
-    "mean_score": 126.6
+    "mean_score": 135.8
    },
-   "seconds": 7.3
+   "seconds": 8.5
   },
   "next_dizzy_uncorrected": {
    "rooms": {
@@ -685,7 +685,7 @@
      "bumps_per_episode": 0.0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.085,
+     "mean_surprise": 0.244,
      "learned_turn_deg": 60.0
     },
     "Key Hunt": {
@@ -696,7 +696,7 @@
      "bumps_per_episode": 0.0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.222,
+     "mean_surprise": 0.274,
      "learned_turn_deg": 60.0
     },
     "U-Turn": {
@@ -707,7 +707,7 @@
      "bumps_per_episode": 0.0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.079,
+     "mean_surprise": 0.246,
      "learned_turn_deg": 60.0
     },
     "Reversal Meadow": {
@@ -719,25 +719,25 @@
      "good_mushrooms": 0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.061,
+     "mean_surprise": 0.385,
      "learned_turn_deg": 60.0
     },
     "Firefly Chase": {
      "episodes": 12,
-     "wins": 12,
-     "mean_score": 191.3,
-     "mean_moves": 14.3,
+     "wins": 11,
+     "mean_score": 180.3,
+     "mean_moves": 15.7,
      "bumps_per_episode": 0.0,
      "corrections_per_episode": 0.0,
      "relocations_per_episode": 0.0,
-     "mean_surprise": 0.093,
+     "mean_surprise": 0.144,
      "learned_turn_deg": 60.0,
-     "hidden_1to3_ticks": 35,
-     "sweep_error_deg": 46.4,
-     "body_error_deg": 39.3,
-     "memory_error_deg": 48.6,
-     "firefly_view_change_mine": 1.24,
-     "firefly_view_change_its": 0.58
+     "hidden_1to3_ticks": 37,
+     "sweep_error_deg": 45.9,
+     "body_error_deg": 44.9,
+     "memory_error_deg": 52.3,
+     "firefly_view_change_mine": 1.52,
+     "firefly_view_change_its": 0.74
     }
    },
    "lilbud_rooms": {
@@ -745,7 +745,7 @@
     "episodes": 60,
     "mean_score": 33.3
    },
-   "seconds": 10.8
+   "seconds": 11.2
   }
  }
 }
