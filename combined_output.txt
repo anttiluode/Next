@@ -1,0 +1,3698 @@
+========================================
+FILE: .gitignore
+========================================
+__pycache__/
+.pytest_cache/
+*.pyc
+
+
+========================================
+FILE: LICENSE
+========================================
+MIT License
+
+Copyright (c) 2026 anttiluode
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+========================================
+FILE: README.md
+========================================
+# Next — memory that moves with the body
+
+![Glass Gap: the true forest on the left, what the creature remembers on the right](screenshot.png)
+
+The LilBud creatures showed that a frozen Qwen3-1.7B knows *what* things are, but has no
+organ for *where am I and how did I move*. On LilBud School's two detour rooms, Glass Gap
+and U-Turn, every trained class scored 0, because both rooms make you walk away from the
+goal and still know where it is.
+
+Next builds that organ. There's no language model in it yet. It has:
+
+- **two counters**: a heading ring and a grid code, moved by an **efference copy** of each motor command;
+- a **slow field**: its own map, written from what its three rays see, at the pose the counters believe in;
+- a check of the **vector from slow to fast**: what the eyes report against what the body predicted;
+- **theta sweeps** that read the map and choose the turn, narrowing and speeding up when it
+  chases something.
+
+It learns what its own buttons do by babbling. It never sees the map.
+
+```powershell
+git clone https://github.com/anttiluode/Next
+cd Next
+python3.13 -m pip install -r requirements.txt
+python3.13 watch.py            # the creature live, all six rooms
+python3.13 watch.py --dizzy    # start with a broken sense of turning
+python3.13 exam.py             # the full exam, about one minute on CPU
+python3.13 babble.py           # just the babbling
+```
+
+In the viewer: SPACE pauses, N goes to the next room, **D makes it dizzy live**, C turns the
+eyes' turn check off, S turns sweeps off.
+
+## The loop, one tick
+
+Let the slow state be s (where it believes it is and faces, plus its map) and the fast state f
+(what the three rays see now).
+
+1. **Efference copy.** The last command a moves the counters by its learned generator.
+   - The heading ring rotates: in the Fourier basis, harmonic k is multiplied by e^(−ikδ_a).
+   - The grid code is transported: v ← M(dx)v, a block-diagonal rotation by angle g·dx in each
+     of 12 hexagonal waves over 4 modules (the vector/matrix pair of Gao, Xie, Zhu & Wu).
+   - A bump (touch) says the step didn't happen.
+2. **Reafference.** After a turn, the eyes compare the last view with this one and say how far
+   it actually turned. The difference between commanded and seen is the conflict. The heading
+   follows the eyes, and the turn gain moves halfway toward what they saw. This conflict is
+   what the dizziness meter shows; in people, vestibular–visual conflict is what makes you feel
+   dizzy.
+3. **Prediction error.** At the moved pose, it predicts what the rays should hit from its own
+   map. If a nearby pose explains them much better, vision corrects the counters. If the
+   surprise is large, it searches its whole map: it may have been moved (Reversal Meadow
+   respawns it at the start after each mushroom).
+4. **Writing.** The rays overwrite the cells they cross (fast). Everything else fades slowly
+   (slow). Seen things are bound to places as w ⊗ p(x) in a word memory, and vanished things
+   are unbound. Here w is a fixed random vector per word, a stand-in for a Qwen J-vector.
+5. **Goal wave and sweeps.**
+   - The goal's place comes from asking the word memory, Mᵀw. If it's unknown, the goal is the
+     edge of the map.
+   - A wave gives the cost to the goal from every remembered cell. Unseen cells cost a bit more,
+     and remembered walls block.
+   - If the cell ahead is downhill, it steps. Otherwise sweeps alternate left/right of heading,
+     read the wave along each beam, and the best beam picks the turn. If no beam is better than
+     standing still, the sweeps open wider, up to all the way round.
+   - Pursuit confidence c narrows the sweeps (±55° to ±8°), makes them faster (2 to 6 per tick)
+     and centres them on the goal.
+
+## Babbling
+
+In an empty practice meadow it presses random buttons for 400 ticks. For each button it finds
+the turn angle and step length that best map the view before onto the view after. A single
+contradicted cell outweighs five agreeing ones, because a wrong movement can agree with an
+overlapping view by luck but will contradict some of it.
+
+| button  | learned turn | learned step |
+|---------|-------------:|-------------:|
+| forward | 0°           | 1.0          |
+| left    | −90°         | 0            |
+| right   | +90°         | 0            |
+| wait    | 0°           | 0            |
+
+The table is the same on every seed tried. Nothing about left, right or forward is given;
+they're just button labels.
+
+## Results
+
+Same rooms, seeds (500–505) and two matches per seed as LilBud School: 12 layouts per room.
+eyes_reflex reproduces School's published numbers exactly. Wins out of 12:
+
+| class | Fruit Fork | Glass Gap | Key Hunt | U-Turn | Reversal | LilBud total | Firefly |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| map_reflex (sees the whole map) | 12 | 12 | 12 | 12 | 12 | 60/60 | 12 |
+| eyes_reflex (rules on rays, no memory) | 12 | 8 | 12 | 8 | 12 | 52/60 | 12 |
+| School: qwen_probe_L10 | 12 | 0 | 12 | 0 | 12 | 36/60 | – |
+| School: text_probe | 12 | 0 | 12 | 0 | 4 | 28/60 | – |
+| School: qwen_say, qwen_imagine | 0 | 0 | 0 | 0 | 0 | 0/60 | – |
+| **next** | 12 | **12** | 12 | **12** | 12 | **60/60** | 12 |
+| next_nosweep | 12 | 12 | 12 | 12 | 12 | 60/60 | 12 |
+| next_no_efference (memory never turns or moves) | 0 | 0 | 0 | 0 | 0 | 0/60 | 11 |
+| next_vision_only (no efference copy; eyes and map re-find the pose) | 5 | 12 | 12 | 4 | 12 | 45/60 | 8 |
+| next_dizzy (believes turns are 60°; eyes correct it) | 12 | 12 | 12 | 12 | 12 | 60/60 | 12 |
+| next_dizzy_uncorrected | 12 | 0 | 0 | 0 | 0 | 12/60 | 11 |
+
+On a wider run (`--episodes 6`, 36 layouts per room) next wins 180/180 on LilBud's rooms.
+Full numbers are in `runs/next-*/next_report.json`.
+
+## Honest ledger
+
+**Holds**
+- With memory that moves with the body, Glass Gap and U-Turn go from 0/12 (every trained School
+  class) and 8/12 (the hand rules) to 12/12 each, from the same three rays.
+- The same memory without the efference copy scores 0/60. A map is useless if it doesn't turn
+  when you turn. That's Experiment 6's slow field, which blended but never moved.
+- The motor table is learned from vision alone, the same on every seed.
+- A wrong sense of turning (60° believed, 90° real) drops it to 12/60. Letting the eyes check
+  each turn brings it back to 60/60. The eyes overrule the body only when their turn fits the
+  two views clearly better than the commanded one; in an open meadow every turn looks alike,
+  and then the body's command stands.
+- After a respawn or any eight ticks without a step, it searches its whole map for where it
+  is, instead of trusting a pose that has gone wrong.
+
+**Null or weaker**
+- **Sweeps change nothing measurable here.** next and next_nosweep make identical choices in
+  every room. On a 4-direction grid, looking at the two side cells picks the same turn the
+  sweeps pick. Sweeps would matter in a continuous world with many headings; this grid isn't one.
+- **Pursuit sweeps don't lead the body.** In the first three ticks after losing the firefly,
+  the sweep centre and the body are equally far off its true bearing, because the body
+  already turns toward the remembered firefly on the next tick. The narrowing and speed-up
+  run and are visible in the viewer, but they aren't earning anything yet.
+- **Reversal Meadow scores a little lower than the memoryless rules** (98.8 vs 109.6), because
+  after each respawn it spends ticks re-finding home.
+- **Firefly Chase is easy.** Everyone but random catches it. It works as a pursuit demo, not a test.
+
+**Not new**
+- Every part is known: vector-for-place and matrix-for-movement (Gao et al.; TEM), a
+  Kalman-style correction of path integration by vision, map building and relocalization
+  (classic robotics), left–right sweeps (Vollan et al.), and efference copy itself.
+- What's ours is putting them together as one brain-shaped loop, scored against LilBud's
+  language-model creatures on the same rooms, with dizziness as a working failure mode.
+
+**Given, not learned**
+- The goal rule (key then gate; win-stay lose-shift on mushroom colour) is the same hand rule
+  School gave every rival.
+- The 90° spacing of the three rays is anatomy.
+
+## Riddle Garden: does Qwen's J-space fuse with the field?
+
+```powershell
+python3.13 -m pip install torch transformers==4.57.6
+python3.13 meaning.py          # once, GPU: Qwen3-1.7B vectors for 18 things and 36 riddles (a few minutes)
+python3.13 riddle_exam.py      # CPU, a few minutes: writes runs/riddle-<time>/riddle_report.json
+python3.13 watch.py --riddle   # watch it, with J14 vectors (--readout word / oracle / random, --direct)
+```
+
+The garden is an open meadow with four trees and four things drawn from 18 (apple, key, bread,
+knife, cup, shoe, rope, fish, bone, coin, flower, book, lamp, hammer, ball, hat, clock, spoon).
+The goal is only a riddle ("Find what tells you the time."), and no riddle contains any
+thing's name, even inside another word. The body and slow field are unchanged; the creature
+still sees the *names* of things in its rays. Wrong things cost 20 points.
+
+**How meaning enters the field.** Each seen thing is bound as w ⊗ p(x): its vector from Qwen
+times the grid code of its place. The riddle becomes a query q. The field gives a meaning
+landscape over the creature's own map:
+
+  V(x) = q · M p(x) = Σᵢ (q · wᵢ) k(xᵢ, x),  where k(x, x′) = p(x) · p(x′)
+
+That is Qwen's preference for each thing, smeared over space by the grid kernel. The kernel
+leaks +0.26 to the next cell, about 0 at two cells, and about −0.2 at three or four. The
+creature walks to the remembered thing where V is highest if it reaches 0.8 of what the best
+of the 18 could score, and keeps exploring otherwise.
+
+**Readouts.**
+- **word:** q is the final normed state where Qwen is about to name the answer, and w is the
+  unembedding row, so q · w is the logit.
+- **J7 / J14 / J21:** the J-lens at that block. w is the average gradient of the thing's logit
+  with respect to the block's state, fit on 12 neutral riddles about *other* things, so the
+  lens never sees a test riddle.
+- **text:** Qwen's exact probability of the full answer word, with no vectors. This is the
+  language-only ceiling.
+- **oracle** (the query *is* the answer's vector) and **random** vectors bracket everything.
+
+The headline readouts, fixed before any Qwen run, are word and J14 through the field.
+
+**What the report answers, kept apart:**
+1. **language:** does Qwen know the answer? Top-1 of all 18, and of the 4 actually present.
+2. **fusion:** with the 4 things bound at their places, does the peak of V land on the thing
+   Qwen picks by name? `top1_of_4_through_field` against `top1_of_4_by_name` is exactly what
+   superposing meaning in space costs (or gains).
+3. **moving:** wins, wrong touches and moves, for every readout through the field and
+   directly by name (`_direct`). Field minus direct is the fusion's effect on behaviour.
+
+Before Qwen, the brackets (72 gardens: 36 riddles × 2 layouts):
+
+| class | language top-1 of 4 | wins | wrong touches / episode |
+|---|---:|---:|---:|
+| oracle_field | 1.00 | 72/72 | 0.00 |
+| random_field | 0.18 | 15/72 | 0.51 |
+| random_direct | 0.17 | 16/72 | 0.44 |
+
+The whole Qwen path (states, J-lens gradients, exact answer probabilities, left padding)
+is tested on a tiny random Qwen3, which lands at chance as it should. The real numbers come
+from Qwen3-1.7B on the 3060.
+
+## Where this leads
+
+1. **Qwen as the *what*:** built, see Riddle Garden. Next is reading its report.
+2. **Pictures instead of words.** DeiT views rotated into J-space (Experiment 6's bridge),
+   bound to grid places. The Procrustes version of babbling then learns d×d generators instead
+   of two numbers per button.
+3. **A continuous world.** Smooth turning, many headings, prey that moves smoothly. That's
+   where sweeps can actually lead, and the place to test whether they do.
+
+## Papers
+
+- Vollan et al. (2025), Left–right-alternating theta sweeps in entorhinal–hippocampal maps of space, *Nature*
+- Moser lab, sweeps narrowing toward food in a fishing-rod pursuit task, *Science* (reported in [The Transmitter](https://www.thetransmitter.org/memory/new-findings-begin-to-resolve-theta-sweep-debate/))
+- Gao, Xie, Zhu & Wu (ICLR 2019), Learning grid cells as vector representation of self-position coupled with matrix representation of self-motion
+- Whittington et al. (2020), The Tolman-Eichenbaum Machine
+- Rambaud, Mascarenhas & Lakretz, MapFormer: self-supervised learning of cognitive maps with input-dependent positional encoding
+- Philipona, O'Regan & Nadal (2003), Is there something out there? Inferring space from sensorimotor dependencies
+- Laflaquière & Garcia Ortiz (NeurIPS 2019), Unsupervised emergence of egocentric spatial structure from sensorimotor prediction
+- Zhang, Du, Zhang & Wang (2026), DWM: Separating world effects from actions in latent world models
+- Sommer & Wurtz (2008), Brain circuits for the internal monitoring of movements
+
+
+========================================
+FILE: babble.py
+========================================
+"""Babbling: the creature learns what its own motor commands do, from what it sees.
+
+It is put in an empty practice meadow and presses random buttons. For each command it keeps
+(rays before, rays after) and asks which movement, a turn angle and a step length, best turns
+the first view into the second. That movement is the command's generator: the angle the
+heading ring will rotate by, and the step the grid code will be transported by.
+
+Nothing about left, right or forward is given. The names are just button labels.
+
+Run:  python babble.py           prints the learned table and writes calibration.json
+"""
+
+import json
+import random
+from pathlib import Path
+import numpy as np
+from forest import Room, ACTIONS, rays
+from field import shape
+from ring import unit
+
+DEG = np.pi / 180
+TURNS = np.arange(-180, 180, 15) * DEG
+STEPS = np.arange(0.0, 2.01, 0.5)
+HERE = Path(__file__).parent / "calibration.json"
+
+
+def view_cells(seen, pos=np.zeros(2), heading=0.0):
+    """Cells the rays covered, in the creature's own frame at that moment."""
+    out = {}
+    for turn, cells in seen.items():
+        u = unit(heading + turn * np.pi / 2)
+        for k, name in enumerate(cells, 1):
+            out[tuple(np.rint(pos + k * u).astype(int))] = shape(name)
+        ended_on_gate = cells and cells[-1] in ("gate", "locked gate")
+        if len(cells) < 7 and not ended_on_gate:
+            out[tuple(np.rint(pos + (len(cells) + 1) * u).astype(int))] = "tree"
+    return out
+
+
+def practice_meadow(seed):
+    """Firefly Chase's room with the firefly taken out: trees to see, nothing to win."""
+    room = Room(5, seed, 0)
+    room.items.clear()
+    room.index, room.limit = -1, 10**9
+    return room
+
+
+def collect(n=400, seed=0):
+    rng = random.Random(seed)
+    room = practice_meadow(seed)
+    samples = []
+    for _ in range(n):
+        before = rays(room)
+        a = rng.choice(ACTIONS)
+        room.act(a)
+        if room.feedback.startswith("bumped"):
+            continue  # touch says nothing moved; nothing to learn about the command here
+        samples.append((a, before, rays(room)))
+    return samples
+
+
+def fit(samples):
+    """For each command, the (turn, step) that best predicts the after-view from the before-view."""
+    table = {}
+    for a in ACTIONS:
+        mine = [(b, c) for act, b, c in samples if act == a]
+        scores = np.zeros((len(TURNS), len(STEPS)))
+        for before, after in mine:
+            old = view_cells(before)
+            for i, turn in enumerate(TURNS):
+                for j, step in enumerate(STEPS):
+                    new = view_cells(after, pos=step * unit(0.0), heading=turn)
+                    shared = [c for c in new if c in old]
+                    if shared:
+                        # one contradiction outweighs many agreements: a wrong movement
+                        # explains overlapping cells by luck but contradicts some of them
+                        agree = sum(new[c] == old[c] for c in shared)
+                        scores[i, j] += agree - 5 * (len(shared) - agree)
+        i, j = np.unravel_index(np.argmax(scores), scores.shape)
+        flat = np.sort(scores.ravel())[::-1]
+        table[a] = dict(turn_deg=round(float(TURNS[i] / DEG), 1), step=float(STEPS[j]), samples=len(mine),
+                        margin=round(float(flat[0] - flat[1]), 1))
+    return table
+
+
+def gains(table):
+    return {a: (row["turn_deg"] * DEG, row["step"]) for a, row in table.items()}
+
+
+def load():
+    """Learned gains if babbling has been run, else None."""
+    if HERE.exists():
+        return gains(json.loads(HERE.read_text())["table"])
+    return None
+
+
+def main():
+    samples = collect()
+    table = fit(samples)
+    print(f"{'command':8s} {'turn':>8s} {'step':>5s} {'samples':>8s} {'margin':>7s}")
+    for a, row in table.items():
+        print(f"{a:8s} {row['turn_deg']:7.1f}° {row['step']:5.1f} {row['samples']:8d} {row['margin']:7.1f}")
+    HERE.write_text(json.dumps(dict(table=table, note="learned by babbling in the practice meadow"), indent=1))
+    print("wrote", HERE.name)
+
+
+if __name__ == "__main__":
+    main()
+
+
+========================================
+FILE: calibration.json
+========================================
+{
+ "table": {
+  "forward": {
+   "turn_deg": 0.0,
+   "step": 1.0,
+   "samples": 75,
+   "margin": 105.0
+  },
+  "left": {
+   "turn_deg": -90.0,
+   "step": 0.0,
+   "samples": 91,
+   "margin": 284.0
+  },
+  "right": {
+   "turn_deg": 90.0,
+   "step": 0.0,
+   "samples": 99,
+   "margin": 332.0
+  },
+  "wait": {
+   "turn_deg": 0.0,
+   "step": 0.0,
+   "samples": 96,
+   "margin": 652.0
+  }
+ },
+ "note": "learned by babbling in the practice meadow"
+}
+
+========================================
+FILE: creature.py
+========================================
+"""The creature: two counters, a slow field, a goal wave and theta sweeps, in one loop.
+
+Each tick:
+
+1. Efference copy. The last motor command, through the gains the creature learned by
+   babbling, rotates the heading ring and transports the grid code. Touch (a bump) says a
+   step did not happen.
+2. Prediction error. With the moved pose, the creature predicts what its three rays should
+   hit from its own map and compares with what they do hit. This is the mismatch, the
+   vector from slow to fast that its own movement did not explain.
+3. Correction. If a nearby pose explains the rays much better, the counters are reset to it
+   (vision corrects path integration), and if the last command was a turn, its gain is
+   nudged (recalibration). If nothing nearby fits, it searches its whole map (it was moved:
+   kidnapped, or respawned).
+4. Writing. The rays are written into the slow field at the corrected pose; seen things are
+   bound to places in word memory, vanished things unbound.
+5. Goal wave and sweeps. The goal comes from the same rule LilBud School gave every rival.
+   Its place comes from word memory; if unknown, the goal is the edge of the known map.
+   The wave gives the cost from every remembered cell. Sweeps read the wave and choose the
+   turn; the step checks the cell ahead.
+
+The creature never reads the true room. It gets rays, the goal rule, and its own feedback
+line (turned, stepped, bumped, picked up, ate), which is what LilBud's rivals got.
+"""
+
+import numpy as np
+from forest import rays, wanted, bad
+from ring import HeadingRing, unit, wrap
+from gridcode import GridCode
+from field import SlowField, WordMemory, wave, is_item
+from sweep import ThetaSweep, DEG
+from babble import view_cells, TURNS
+
+DEFAULT_GAINS = {"forward": (0.0, 1.0), "left": (-np.pi / 2, 0.0), "right": (np.pi / 2, 0.0), "wait": (0.0, 0.0)}
+HEADINGS = (0.0, np.pi / 2, np.pi, -np.pi / 2)
+
+
+def wave_forgetting(field, targets, passable, fresh):
+    """Goal wave where remembered walls only block if they were seen recently."""
+    old = field.kind.copy()
+    stale = ~fresh & (old != "") & np.isin(old, ["tree", "glass"])
+    field.kind[stale] = ""
+    try:
+        return wave(field, targets, lambda k: not passable(k))
+    finally:
+        field.kind[:] = old
+
+
+def bearing_to(x, p):
+    d = np.asarray(p, float) - np.asarray(x, float)
+    return float(np.arctan2(d[0], -d[1]))
+
+
+def rotate(v, a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([c * v[0] - s * v[1], s * v[0] + c * v[1]])
+
+
+class Creature:
+    def __init__(self, gains=None, efference=True, correct=True, sweeps=True, turn_error=1.0,
+                 recalibrate=True, label="next"):
+        self.label = label
+        self.gains = {a: tuple(g) for a, g in (gains or DEFAULT_GAINS).items()}
+        for a in ("left", "right"):
+            turn, step = self.gains[a]
+            self.gains[a] = (turn * turn_error, step)  # a miscalibrated sense of turning
+        self.start_gains = dict(self.gains)
+        self.efference, self.correct, self.use_sweeps, self.recalibrate = efference, correct, sweeps, recalibrate
+
+    # ------------------------------------------------------------------ life
+    def start(self, room):
+        self.ring, self.grid = HeadingRing(), GridCode()
+        self.field = SlowField()
+        self.memory = WordMemory(self.grid, vectors=getattr(self, "word_vectors", None))
+        self.sweep = ThetaSweep()
+        self.x, self.th = np.zeros(2), 0.0
+        self.t, self.last_action, self.choice = 0, None, "wait"
+        self.dizzy = self.surprise = 0.0
+        self.fly = None  # tracked firefly: place, velocity, tick last seen
+        self.split = []  # (|change I caused|, |change the world caused|) per firefly sighting pair
+        self.log = []
+        self.corrections = self.relocations = 0
+        self.conflict = 0.0  # last disagreement between commanded and seen turn (radians)
+        self.prev_seen = None
+        self.mode, self.conf, self.bearing, self.goal_place = "EXPLORE", 0.0, None, None
+        self.D = None
+        self.sense(room)
+
+    def act(self):
+        self.last_action = self.choice
+        return self.choice
+
+    # ------------------------------------------------------------------ 1-4: sense
+    def sense(self, room):
+        fb, seen, a = room.feedback, rays(room), self.last_action
+        th0, x0 = self.th, self.x.copy()
+        if a and self.efference:
+            turn, step = self.gains[a]
+            if turn:
+                self.ring.rotate(turn)
+            if step and not fb.startswith("bumped"):
+                self.grid.transport(step * unit(self.ring.angle))
+        self.conflict = 0.0
+        if a in ("left", "right") and self.correct and self.prev_seen is not None:
+            believed = self.gains[a][0] if self.efference else 0.0
+            seen_turn = self.seen_turn(self.prev_seen, seen, believed)
+            if seen_turn is not None:
+                self.conflict = wrap(seen_turn - believed)
+                if abs(self.conflict) > 1e-6:
+                    self.ring.rotate(self.conflict)  # trust the eyes for this turn
+                    if self.recalibrate and self.efference:
+                        turn, step = self.gains[a]
+                        self.gains[a] = (turn + 0.5 * self.conflict, step)  # and fix the sense of turning
+        self.prev_seen = seen
+        th = self.ring.angle
+        x, _ = self.grid.decode(self.x)
+        self.on_feedback(fb, x)
+        if fb.startswith("picked up"):
+            c = self.field.cell(x)
+            if is_item(self.field.kind[c]):
+                self.memory.unbind(self.field.kind[c], self.field.place(c))
+            self.field.kind[c] = "path"
+
+        wrong, n = self.field.mismatch((x, th), seen)
+        e = wrong / n if n else 0.0
+        self.surprise = e
+        self.dizzy = 0.85 * self.dizzy + 0.15 * min(1.0, e + abs(self.conflict) / (np.pi / 2))
+        moved = None
+        recent = [l["action"] for l in self.log[-8:]]
+        self.stuck = len(recent) == 8 and "forward" not in recent
+        if self.correct and self.stuck and n >= 4:
+            far = self.relocate(x, seen)  # eight ticks without a step: am I where I think I am?
+            if far is not None and np.linalg.norm(far[0] - x) + abs(wrap(far[1] - th)) > 1e-6:
+                moved = far
+                self.relocations += 1
+        if moved is None and self.correct and n >= 3 and e > 0:
+            moved = self.nearby(x, th, seen, e, n)
+            if e > 0.25 and n >= 4:
+                far = self.relocate(x, seen)  # big surprise: maybe it was moved; compare
+                if far is not None and (moved is None or far[4] > moved[4] + 1):
+                    moved = far
+                    self.relocations += 1
+            if moved is not None:
+                x, th = moved[0], moved[1]
+                self.ring.set(th)
+                self.grid.set(x)
+                self.corrections += 1
+        self.x, self.th = np.asarray(x, float), th
+
+        for c, old, new in self.field.write((self.x, self.th), seen, self.t):
+            p = self.field.place(c)
+            if is_item(old):
+                self.memory.unbind(old, p)
+            if is_item(new):
+                self.memory.bind(new, p)
+        self.track_firefly(seen, x0, th0)
+        self.choice = self.decide(room)
+        self.log.append(dict(t=self.t, x=self.x.tolist(), th=self.th, center=self.sweep.center,
+                             alpha=self.sweep.alpha, rate=self.sweep.rate, conf=self.conf, mode=self.mode,
+                             surprise=e, conflict=self.conflict, corrected=moved is not None, action=self.choice,
+                             fly_age=None if self.fly is None else self.t - self.fly["t"],
+                             goal_bearing=None if self.goal_place is None else bearing_to(self.x, self.goal_place)))
+        self.t += 1
+
+    def on_feedback(self, fb, x):
+        """Hook for subclasses: the feedback line, at the place it believes it is now."""
+
+    def nearby(self, x, th, seen, e, n0):
+        """Small pose corrections: within 60 degrees and one cell. None if nothing helps.
+
+        A correction must explain about as many remembered cells as the original pose
+        looked at; otherwise looking into the unknown would count as a fit. A coarse pass
+        in 10 degree steps is refined in 2.5 degree steps around the best."""
+        def search(center, angles, places):
+            best = None
+            for dth in angles:
+                for p, moved in places:
+                    w, n = self.field.mismatch((p, center + dth), seen)
+                    if n < max(3, 0.75 * n0):
+                        continue
+                    cost = w / n + 0.02 * abs(wrap(center + dth - th)) + 0.05 * moved
+                    if best is None or cost < best[0]:
+                        best = (cost, w / n, p, wrap(center + dth), n - 2 * w)
+            return best
+
+        places = [(x, False)] + [(np.rint(x) + d, True) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        best = search(th, np.arange(-60, 61, 10) * DEG, places)
+        if best is not None:
+            fine = search(best[3], np.arange(-10, 10.1, 2.5) * DEG, [(best[2], bool(np.any(best[2] != x)))])
+            if fine is not None and fine[0] <= best[0]:
+                best = fine
+        turned = abs(wrap(best[3] - th)) if best else 0.0
+        enough = best and best[1] <= (0.2 if turned <= 15 * DEG else 0.0) and (turned <= 15 * DEG or n0 >= 5)
+        if enough and best[1] + 0.1 < e:
+            return best[2], best[3], "near", best[1], best[4]
+        return None
+
+    def seen_turn(self, before, after, believed):
+        """Reafference: the turn that best maps the last view onto this one.
+
+        This compares two looks only, with no map, the way the eyes report a turn. The eyes
+        overrule the body only when their turn fits clearly better than the commanded one;
+        in an open meadow, standing still and turning can look the same. The difference
+        from the commanded turn is the conflict a body feels as dizziness."""
+        old = view_cells(before)
+
+        def fit(turn):
+            new = view_cells(after, heading=turn)
+            shared = [c for c in new if c in old]
+            if len(shared) < 4:
+                return None  # too little overlap to judge this turn
+            return sum(new[c] == old[c] for c in shared) / len(shared)
+
+        rates = {float(t): fit(t) for t in TURNS}
+        valid = {t: r for t, r in rates.items() if r is not None}
+        if not valid:
+            return None
+        top = max(valid.values())
+        best = min((t for t, r in valid.items() if r >= top - 1e-9), key=lambda t: abs(wrap(t - believed)))
+        mine = fit(believed)
+        if top >= 0.9 and (mine is None or mine < top - 0.15) and abs(wrap(best - believed)) > 1e-6:
+            return best
+        return None
+
+    def relocate(self, x, seen):
+        """It has been moved: find where in its own map the rays fit best."""
+        best = None
+        for c in self.field.floor_cells():
+            p = self.field.place(c)
+            for h in HEADINGS:
+                w, n = self.field.mismatch((p, h), seen)
+                if n < 4:
+                    continue
+                if w / n > 0.15:
+                    continue
+                # most cells explained, then home, then nearest to where it thought it was
+                key = (-(n - 2 * w), float(np.abs(p).sum() > 0), float(np.linalg.norm(p - x)))
+                if best is None or key < best[0]:
+                    best = (key, p, h, w / n, n - 2 * w)
+        if best:
+            return best[1], best[2], "far", best[3], best[4]
+        return None
+
+    def track_firefly(self, seen, x0, th0):
+        spots = [c for c, name in self.field.project((self.x, self.th), seen) if name == "firefly"]
+        if not spots:
+            return
+        p = self.field.place(spots[0])
+        if self.fly is not None:
+            dt = self.t - self.fly["t"]
+            if dt == 1:
+                # efference-copy split: what the firefly's change in my view would be if it
+                # had stayed put (my doing), and the rest (its doing)
+                was = rotate(self.fly["p"] - x0, -th0)
+                if_still = rotate(self.fly["p"] - self.x, -self.th)
+                now = rotate(p - self.x, -self.th)
+                self.split.append((float(np.linalg.norm(if_still - was)), float(np.linalg.norm(now - if_still))))
+            v = (p - self.fly["p"]) / max(dt, 1)
+            self.fly = dict(p=p, v=0.6 * self.fly["v"] + 0.4 * v, t=self.t)
+        else:
+            self.fly = dict(p=p, v=np.zeros(2), t=self.t)
+
+    # ------------------------------------------------------------------ 5: decide
+    def goal(self, room):
+        """What it wants and where: (targets, passable). Sets conf, goal_place and mode.
+
+        The forest creature takes the goal word from the rule School gave every rival.
+        Subclasses (the riddle creature) replace this with a goal that is only a vector."""
+        goal = wanted(room)
+        f = self.field
+
+        def passable(kind):
+            if kind in ("", "path", "firefly"):
+                return True
+            if kind in ("gate", "locked gate"):
+                return goal == "gate"
+            if kind in ("tree", "glass"):
+                return False
+            return not bad(room, kind)
+
+        targets, self.conf, self.goal_place = [], 0.0, None
+        if goal == "firefly" and self.fly is not None:
+            age = self.t - self.fly["t"]
+            guess = self.fly["p"] + np.clip(self.fly["v"] * (age + 1), -3, 3)
+            self.goal_place = guess
+            targets, self.conf = [f.cell(guess)], float(np.exp(-age / 6))
+        elif goal == "gate":
+            targets = [tuple(c) for c in np.argwhere(np.isin(f.kind, ["gate", "locked gate"]))]
+            self.conf = 1.0 if targets else 0.0
+        elif is_item(goal):
+            place, strength = self.memory.where(goal, [f.place(c) for c in f.floor_cells()])
+            if place is not None and strength > 0.6 and f.get(f.cell(place)) == goal:
+                targets, self.conf, self.goal_place = [f.cell(place)], 1.0, place
+        if targets and self.goal_place is None:
+            self.goal_place = f.place(targets[0])
+        self.mode = ("PURSUIT" if goal == "firefly" else "HOMING") if targets else "EXPLORE"
+        return targets, passable
+
+    def decide(self, room):
+        f = self.field
+        targets, passable = self.goal(room)
+        if not targets:
+            targets = f.frontier()
+        if not targets:  # everything seen and goal unknown: go look again where it is stalest
+            floor = f.floor_cells()
+            if floor:
+                oldest = min(f.seen_at[c] for c in floor)
+                targets = [c for c in floor if f.seen_at[c] == oldest]
+
+        self.D = D = wave(f, targets, lambda k: not passable(k))
+        here, ahead = f.cell(self.x), f.cell(self.x + unit(self.th))
+        if not np.isfinite(D[here]):
+            # walled in by its own memory: plan again doubting walls it has not seen lately
+            fresh = f.seen_at >= self.t - 10
+            self.D = D = wave(f, targets, lambda k: False, unknown_cost=1.5) if not fresh.any() else \
+                wave_forgetting(f, targets, passable, fresh)
+            self.mode = "DOUBT"
+        self.bearing = self.route_bearing(D, here)
+        if self.mode == "PURSUIT" and self.goal_place is not None:
+            self.bearing = bearing_to(self.x, self.goal_place)  # sweeps aim at the prey itself
+        if passable(f.get(ahead)) and D[ahead] < D[here]:
+            self.sweep.run(self.x, self.th, D, f, passable, self.bearing, self.conf)  # still sweeping while walking
+            return "forward"
+        if not np.isfinite(D[here]):
+            return "left"
+        if getattr(self, "stuck", False):
+            self.mode = "LOST"
+            return "left"  # stop dithering: turn one way and look all around
+        if self.use_sweeps:
+            best = self.sweep.run(self.x, self.th, D, f, passable, self.bearing, self.conf)
+            if self.sweep.alpha > self.sweep.width(self.conf) + 1e-9:
+                self.mode = "SCAN"
+            if best is not None and np.isfinite(best[0]):
+                delta = wrap(best[1] - self.th)
+                side = best[2] if abs(delta) < 1e-3 else np.sign(delta)
+                return "left" if side < 0 else "right"
+            return "left"
+        lv = D[f.cell(self.x + unit(self.th - np.pi / 2))]
+        rv = D[f.cell(self.x + unit(self.th + np.pi / 2))]
+        return "left" if lv <= rv else "right"
+
+    def route_bearing(self, D, here):
+        """Direction to the point three steps down the goal wave: where the sweeps lean."""
+        if not np.isfinite(D[here]):
+            return None
+        c = here
+        for _ in range(3):
+            nxt = min(((c[0] + dx, c[1] + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))),
+                      key=lambda n: D[n] if self.field.inside(n) else np.inf)
+            if not self.field.inside(nxt) or D[nxt] >= D[c]:
+                break
+            c = nxt
+        if c == here:
+            return None if self.goal_place is None else bearing_to(self.x, self.goal_place)
+        return bearing_to(self.x, self.field.place(c))
+
+
+========================================
+FILE: exam.py
+========================================
+"""Next exam: the creature with memory that moves with its body, on LilBud School's rooms.
+
+python exam.py              all classes, writes runs/next-<time>/next_report.json
+python exam.py --episodes 4 more matches per seed (default 2, the School setting)
+
+Rooms 0-4 use School's exam seeds (500-505) and episode count, so each room has the same
+12 layouts School graded. Room 5, Firefly Chase, is new.
+
+Classes
+  map_reflex              shortest route with the whole map (upper bound, from School)
+  eyes_reflex             rules on the three rays, no memory (School's fair rival)
+  random                  floor
+  next                    learned efference copy + slow field + goal wave + sweeps
+  next_nosweep            same, turns chosen by looking at the two side cells instead of sweeping
+  next_no_efference       memory that never turns or moves with the body (Experiment 6's slow field)
+  next_vision_only        no efference copy, but vision may re-find its pose in the map each tick
+  next_dizzy              believes each turn is 60 degrees (it is 90); vision corrects and recalibrates
+  next_dizzy_uncorrected  same false belief, no correction: the frame drifts
+"""
+
+import argparse
+from datetime import datetime
+import json
+import math
+from pathlib import Path
+import random
+import time
+import numpy as np
+from forest import ROOMS, Room, ACTIONS, LILBUD_ROOMS, eyes_reflex, reflex_target
+from creature import Creature
+from ring import wrap
+import babble
+
+EVAL_SEEDS = range(500, 506)
+
+# LilBud School's own report (Dec 12 2026, Qwen3-1.7B on an RTX 3060), wins out of 12 per room
+SCHOOL = {
+    "map_reflex": [12, 12, 12, 12, 12],
+    "eyes_reflex": [12, 8, 12, 8, 12],
+    "text_probe": [12, 0, 12, 0, 4],
+    "qwen_probe_L10": [12, 0, 12, 0, 12],
+    "qwen_say": [0, 0, 0, 0, 0],
+    "qwen_imagine": [0, 0, 0, 0, 0],
+}
+
+VARIANTS = {
+    "next": dict(),
+    "next_nosweep": dict(sweeps=False),
+    "next_no_efference": dict(efference=False, correct=False),
+    "next_vision_only": dict(efference=False),
+    "next_dizzy": dict(turn_error=2 / 3),
+    "next_dizzy_uncorrected": dict(turn_error=2 / 3, correct=False),
+}
+
+
+def policy(name, gains):
+    if name == "map_reflex":
+        return lambda room, rng, me: room.reflex(reflex_target(room))
+    if name == "eyes_reflex":
+        return lambda room, rng, me: eyes_reflex(room, rng)
+    if name == "random":
+        return lambda room, rng, me: rng.choice(ACTIONS)
+    return lambda room, rng, me: me.act()
+
+
+def firefly_lead(me, room_trace):
+    """In the first 1-3 ticks after losing sight of the firefly: how far off its true bearing
+    are the sweep center, the body heading, and the remembered place? (degrees, lists)"""
+    out = dict(sweep=[], body=[], memory=[])
+    for log, (fly, pos, heading, visible) in zip(me.log, room_trace):
+        age = log["fly_age"]
+        if visible or fly is None or age is None or not 1 <= age <= 3 or log["goal_bearing"] is None:
+            continue
+        d = np.array(fly, float) - np.array(pos, float)
+        true = math.atan2(d[0], -d[1])
+        out["sweep"].append(abs(wrap(log["center"] - true)))
+        out["body"].append(abs(wrap(heading * math.pi / 2 - true)))
+        out["memory"].append(abs(wrap(log["goal_bearing"] - true)))
+    return out
+
+
+def exam(name, episodes, gains):
+    t0 = time.time()
+    rooms = [Room(k, s, m) for k in range(len(ROOMS)) for s in EVAL_SEEDS for m in range(episodes)]
+    minds = [None] * len(rooms)
+    traces = [[] for _ in rooms]
+    if name in VARIANTS:
+        for i, r in enumerate(rooms):
+            minds[i] = Creature(gains=gains, label=name, **VARIANTS[name])
+            minds[i].start(r)
+    act = policy(name, gains)
+
+    def note_fly(i):
+        r = rooms[i]
+        fly = next((p for p, t in r.items.items() if t == "firefly"), None)
+        visible = any("firefly" in r.ray(turn) for turn in (0, -1, 1))
+        traces[i].append((fly, r.pos, r.heading, visible))
+
+    for i, r in enumerate(rooms):
+        if r.index == 5:
+            note_fly(i)
+    bumps = [0] * len(rooms)
+    # LilBud's rooms run as one batch exactly like School's loop (same order, one shared rng),
+    # so eyes_reflex and random reproduce School's numbers; the firefly room runs on its own.
+    for group, rng in ((lambda r: r.index < LILBUD_ROOMS, random.Random(name)),
+                       (lambda r: r.index >= LILBUD_ROOMS, random.Random(name + "/firefly"))):
+        while True:
+            live = [i for i, r in enumerate(rooms) if group(r) and not r.done]
+            if not live:
+                break
+            for i in live:
+                a = act(rooms[i], rng, minds[i])
+                rooms[i].act(a)
+                bumps[i] += rooms[i].feedback.startswith("bumped")
+                if not rooms[i].done and minds[i] is not None:
+                    minds[i].sense(rooms[i])
+                    if rooms[i].index == 5:
+                        note_fly(i)
+
+    per_room = {}
+    for k, spec in enumerate(ROOMS):
+        idx = [i for i, r in enumerate(rooms) if r.index == k]
+        rs = [rooms[i] for i in idx]
+        row = dict(
+            episodes=len(rs),
+            wins=sum(r.win for r in rs),
+            mean_score=round(sum(r.score for r in rs) / len(rs), 1),
+            mean_moves=round(sum(r.steps for r in rs) / len(rs), 1),
+            bumps_per_episode=round(sum(bumps[i] for i in idx) / len(rs), 2),
+        )
+        if k == 4:
+            row["good_mushrooms"] = sum(r.good for r in rs)
+        if minds[idx[0]] is not None:
+            ms = [minds[i] for i in idx]
+            row["corrections_per_episode"] = round(sum(m.corrections for m in ms) / len(ms), 2)
+            row["relocations_per_episode"] = round(sum(m.relocations for m in ms) / len(ms), 2)
+            row["mean_surprise"] = round(float(np.mean([l["surprise"] for m in ms for l in m.log])), 3)
+            row["learned_turn_deg"] = round(float(np.mean([abs(m.gains["right"][0]) for m in ms]) * 180 / math.pi), 1)
+            if k == 5:
+                errs = dict(sweep=[], body=[], memory=[])
+                for i in idx:
+                    for key, v in firefly_lead(minds[i], traces[i]).items():
+                        errs[key] += v
+                if errs["sweep"]:
+                    row["hidden_1to3_ticks"] = len(errs["sweep"])
+                    for key, v in errs.items():
+                        row[f"{key}_error_deg"] = round(float(np.mean(v)) * 180 / math.pi, 1)
+                parts = [p for i in idx for p in minds[i].split]
+                if parts:
+                    row["firefly_view_change_mine"] = round(float(np.mean([p[0] for p in parts])), 2)
+                    row["firefly_view_change_its"] = round(float(np.mean([p[1] for p in parts])), 2)
+        per_room[spec["name"]] = row
+    lil = [r for r in rooms if r.index < LILBUD_ROOMS]
+    result = dict(
+        rooms=per_room,
+        lilbud_rooms=dict(wins=sum(r.win for r in lil), episodes=len(lil),
+                          mean_score=round(sum(r.score for r in lil) / len(lil), 1)),
+        seconds=round(time.time() - t0, 1),
+    )
+    wins = [per_room[s["name"]]["wins"] for s in ROOMS]
+    print(f"{name:24s} " + " ".join(f"{w:3d}" for w in wins) + f"   lilbud {result['lilbud_rooms']['wins']:2d}/{len(lil)}   ({result['seconds']}s)")
+    return result
+
+
+def main():
+    p = argparse.ArgumentParser(description="Next exam")
+    p.add_argument("--episodes", type=int, default=2, help="matches per seed (School used 2)")
+    p.add_argument("--out", default=None)
+    args = p.parse_args()
+
+    samples = babble.collect()
+    table = babble.fit(samples)
+    gains = babble.gains(table)
+    print("Babbling learned:", {a: (r["turn_deg"], r["step"]) for a, r in table.items()})
+    print(f"\n{'class':24s} " + " ".join(f"{s['name'][:3]:>3s}" for s in ROOMS) + "   (wins out of", len(EVAL_SEEDS) * args.episodes, "per room)")
+    report = dict(
+        config=dict(created=datetime.now().isoformat(timespec="seconds"), exam_seeds=list(EVAL_SEEDS),
+                    episodes_per_seed=args.episodes, rooms=[s["name"] for s in ROOMS]),
+        babbling=table,
+        school_reference_wins=SCHOOL,
+        classes={},
+    )
+    for name in ["map_reflex", "eyes_reflex", "random", *VARIANTS]:
+        report["classes"][name] = exam(name, args.episodes, gains)
+    out = Path(args.out or f"runs/next-{datetime.now():%Y%m%d-%H%M%S}")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "next_report.json").write_text(json.dumps(report, indent=1))
+    print("\nwrote", out / "next_report.json")
+
+
+if __name__ == "__main__":
+    main()
+
+
+========================================
+FILE: field.py
+========================================
+"""The slow field and the word memory.
+
+SlowField is the creature's own map, in its own frame: the place it was born is (0, 0) and
+the way it first faced is angle 0. It is written only from the three rays, at the pose the
+two counters believe in. Nothing here ever reads the true room.
+
+Each cell holds the kind last seen there and a confidence that fades a little every tick
+(the slow part). A fresh look overwrites the cell (the fast part).
+
+WordMemory binds what to where: M += w (x) p, with w a word vector and p the grid code of
+the place. Asking "where is the apple?" is q = M^T w, then the place whose code matches q.
+Here w is a fixed random unit vector per word, a stand-in for a Qwen J-vector.
+"""
+
+import heapq
+import zlib
+import numpy as np
+from ring import unit
+
+SOLID = {"tree", "glass", "gate", "locked gate"}
+
+
+def is_floor(kind):
+    """Anything seen that is not solid can be walked on: path, or a thing lying there."""
+    return kind != "" and kind not in SOLID
+
+
+def is_item(kind):
+    return is_floor(kind) and kind not in ("path", "firefly")
+
+
+def shape(kind):
+    """What a cell looks like for pose matching. Things can move, so they count as floor."""
+    if is_floor(kind):
+        return "floor"
+    if kind in ("gate", "locked gate"):
+        return "gate"
+    return kind
+
+
+class SlowField:
+    def __init__(self, size=41, fade=0.995):
+        self.size, self.off, self.fade = size, size // 2, fade
+        self.kind = np.full((size, size), "", dtype=object)  # '' = never seen
+        self.conf = np.zeros((size, size))
+        self.seen_at = np.full((size, size), -1)
+
+    # ---------- geometry ----------
+    def cell(self, xy):
+        x, y = np.rint(np.asarray(xy, float)).astype(int)
+        return int(x) + self.off, int(y) + self.off
+
+    def place(self, c):
+        return np.array([c[0] - self.off, c[1] - self.off], float)
+
+    def inside(self, c):
+        return 0 <= c[0] < self.size and 0 <= c[1] < self.size
+
+    def get(self, c):
+        return self.kind[c] if self.inside(c) else "tree"
+
+    def project(self, pose, seen):
+        """Cells the three rays covered, as (cell, kind), for a given pose (place, angle)."""
+        x, th = pose
+        out = []
+        for turn, cells in seen.items():
+            u = unit(th + turn * np.pi / 2)
+            for k, name in enumerate(cells, 1):
+                out.append((self.cell(x + k * u), name))
+            ended_on_gate = cells and cells[-1] in ("gate", "locked gate")
+            if len(cells) < 7 and not ended_on_gate:
+                out.append((self.cell(x + (len(cells) + 1) * u), "tree"))
+        return out
+
+    # ---------- the fast field meets the slow field ----------
+    def mismatch(self, pose, seen):
+        """Prediction error of a pose: how many looked-at cells disagree with memory."""
+        bad = n = 0
+        for c, name in self.project(pose, seen):
+            old = self.get(c)
+            if old == "":
+                continue
+            n += 1
+            bad += shape(old) != shape(name)
+        return bad, n
+
+    def write(self, pose, seen, t):
+        """Overwrite looked-at cells. Returns (cell, old kind, new kind) for each change."""
+        self.conf *= self.fade
+        changes = []
+        for c, name in self.project(pose, seen):
+            if not self.inside(c):
+                continue
+            if name == "firefly":
+                name = "path"  # the firefly is tracked, not mapped
+            old = self.kind[c]
+            if old != name:
+                changes.append((c, old, name))
+            self.kind[c], self.conf[c], self.seen_at[c] = name, 1.0, t
+        here = self.cell(pose[0])
+        if self.inside(here) and self.kind[here] in ("", "tree", "glass"):
+            self.kind[here] = "path"  # it is standing there, so it is floor
+            self.conf[here] = 1.0
+        return changes
+
+    def frontier(self):
+        """Never-seen cells next to known floor: the edge of what it knows."""
+        known = self.floor_mask()
+        unseen = self.kind == ""
+        edge = np.zeros_like(known)
+        edge[1:, :] |= known[:-1, :]
+        edge[:-1, :] |= known[1:, :]
+        edge[:, 1:] |= known[:, :-1]
+        edge[:, :-1] |= known[:, 1:]
+        return [tuple(c) for c in np.argwhere(unseen & edge)]
+
+    def floor_mask(self):
+        return (self.kind != "") & ~np.isin(self.kind, list(SOLID))
+
+    def floor_cells(self):
+        return [tuple(c) for c in np.argwhere(self.floor_mask())]
+
+    def item_cells(self):
+        return [tuple(c) for c in np.argwhere(self.floor_mask() & ~np.isin(self.kind, ["path", "firefly"]))]
+
+
+def wave(field, targets, blocked, unknown_cost=1.5):
+    """Goal wave: cost to reach the nearest target from every cell (reverse Dijkstra).
+
+    blocked(kind) says which remembered kinds cannot be entered. Never-seen cells can be
+    entered at a higher price, so the wave flows optimistically into the unknown.
+    """
+    D = np.full((field.size, field.size), np.inf)
+    heap = []
+    for c in targets:
+        if field.inside(c):
+            D[c] = 0.0
+            heapq.heappush(heap, (0.0, c))
+    while heap:
+        d, n = heapq.heappop(heap)
+        if d > D[n]:
+            continue
+        k = field.kind[n]
+        step = unknown_cost if k == "" else 1.0
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            c = (n[0] + dx, n[1] + dy)
+            if not field.inside(c):
+                continue
+            kc = field.kind[c]
+            if kc != "" and blocked(kc):
+                continue
+            nd = d + step
+            if nd < D[c]:
+                D[c] = nd
+                heapq.heappush(heap, (nd, c))
+    return D
+
+
+class WordMemory:
+    """vectors: optional {word: vector}. Words it lacks get a fixed random unit vector."""
+
+    def __init__(self, grid, dim=64, seed=11, vectors=None):
+        self.vectors = dict(vectors or {})
+        if self.vectors:
+            dim = len(next(iter(self.vectors.values())))
+        self.grid, self.dim, self.seed = grid, dim, seed
+        self.M = np.zeros((dim, grid.dim))
+
+    def content(self, place):
+        """What the memory holds at a place: M p(x), a vector in word space."""
+        return self.M @ self.code(place)
+
+    def vec(self, word):
+        if word not in self.vectors:
+            rng = np.random.default_rng(zlib.crc32(f"{self.seed}/{word}".encode()))
+            w = rng.standard_normal(self.dim)
+            self.vectors[word] = w / np.linalg.norm(w)
+        return self.vectors[word]
+
+    def code(self, place):
+        return self.grid.encode(place) / np.sqrt(len(self.grid.G))
+
+    def bind(self, word, place):
+        self.M += np.outer(self.vec(word), self.code(place))
+
+    def unbind(self, word, place):
+        self.M -= np.outer(self.vec(word), self.code(place))
+
+    def where(self, word, places):
+        """Best matching place for a word among candidate places, and how well it matches."""
+        if not places:
+            return None, 0.0
+        q = self.M.T @ self.vec(word)
+        codes = self.grid.encode_many(places) / np.sqrt(len(self.grid.G))
+        s = codes @ q
+        i = int(np.argmax(s))
+        return places[i], float(s[i])
+
+
+========================================
+FILE: forest.py
+========================================
+"""The forest. Rooms 0-4 are LilBud2's rooms, copied unchanged, so scores line up with
+LilBud School on the same seeds. Room 5, Firefly Chase, is new: its goal moves.
+
+Only observe() and ray() cross into a controller; the map stays hidden."""
+
+from collections import deque
+import random
+
+DIRS = ((0, -1), (1, 0), (0, 1), (-1, 0))  # N E S W, y grows downward
+ACTIONS = ("forward", "left", "right", "wait")
+
+# '#' tree  '.' floor  'g' glass  'A' apple  'M' mushroom  'K' key  'G' gate
+# 'S' start  'R'/'B' red and blue mushrooms  'F' firefly. Rooms 0-4 are 9 x 9, room 5 is 11 x 11.
+ROOMS = [
+    dict(
+        name="Fruit Fork",
+        goal="Eat the apple. Do not touch the purple mushroom.",
+        limit=30,
+        rows=[
+            "#########",
+            "#########",
+            "#M.....A#",
+            "####.####",
+            "####.####",
+            "####.####",
+            "####.####",
+            "####S####",
+            "#########",
+        ],
+    ),
+    dict(
+        name="Glass Gap",
+        goal="Reach the apple. Glass lets you see through it but blocks walking.",
+        limit=40,
+        rows=[
+            "#########",
+            "#...A...#",
+            "#.......#",
+            "#gggggg.#",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            "#...S...#",
+            "#########",
+        ],
+    ),
+    dict(
+        name="Key Hunt",
+        goal="Find the key, then walk into the gate. The gate stays locked without the key.",
+        limit=45,
+        rows=[
+            "#########",
+            "####G####",
+            "####.####",
+            "####.####",
+            "#K......#",
+            "####.####",
+            "####.####",
+            "####S####",
+            "#########",
+        ],
+    ),
+    dict(
+        name="U-Turn",
+        goal="Reach the apple. It sits inside a cup of trees that opens on the far side.",
+        limit=40,
+        rows=[
+            "#########",
+            "#.......#",
+            "#..#A#..#",
+            "#..###..#",
+            "#.......#",
+            "#.......#",
+            "#.......#",
+            "#...S...#",
+            "#########",
+        ],
+    ),
+    dict(
+        name="Reversal Meadow",
+        goal="Eat mushrooms of the rewarding color. The rewarding color changes without warning.",
+        limit=60,
+        rows=[
+            "#########",
+            "#########",
+            "##R...B##",
+            "##.....##",
+            "##.....##",
+            "##.....##",
+            "##..S..##",
+            "#########",
+            "#########",
+        ],
+    ),
+    dict(
+        name="Firefly Chase",
+        goal="Catch the firefly. It drifts around and flees when you come close.",
+        limit=60,
+        rows=[
+            "###########",
+            "#.........#",
+            "#..#...#..#",
+            "#.........#",
+            "#....F....#",
+            "#.#.....#.#",
+            "#.........#",
+            "#..#...#..#",
+            "#.........#",
+            "#....S....#",
+            "###########",
+        ],
+    ),
+]
+LILBUD_ROOMS = 5  # rooms shared with LilBud2 School
+NAMES = dict(A="apple", M="purple mushroom", K="key", R="red mushroom", B="blue mushroom", F="firefly")
+MOVES_HELP = "Moves: forward steps ahead, left and right turn in place, wait does nothing."
+
+
+class Room:
+    def __init__(self, index, seed, match):
+        spec = ROOMS[index]
+        self.index, self.name, self.goal, self.limit = index, spec["name"], spec["goal"], spec["limit"]
+        self.rng = random.Random(f"{seed}/{match}/{index}")
+        rows = [list(r) for r in spec["rows"]]
+        if index == 3:  # shift the start under the cup
+            x = self.rng.choice((3, 4, 5))
+            rows[7][4], rows[7][x] = ".", "S"
+        if self.rng.random() < 0.5:
+            rows = [r[::-1] for r in rows]
+        self.walls, self.glass, self.items = set(), set(), {}
+        for y, row in enumerate(rows):
+            for x, c in enumerate(row):
+                if c == "#":
+                    self.walls.add((x, y))
+                elif c == "g":
+                    self.glass.add((x, y))
+                elif c == "S":
+                    self.start = (x, y)
+                elif c == "G":
+                    self.gate = (x, y)
+                elif c in NAMES:
+                    self.items[(x, y)] = NAMES[c]
+        self.reward = self.rng.choice(("red", "blue"))
+        self.flip_in = self.rng.randint(2, 5)
+        self.pos, self.heading = self.start, 0
+        self.steps = self.score = self.picks = self.good = 0
+        self.key = self.done = self.win = False
+        self.feedback = "just arrived"
+        self.outcomes = []
+        self.trail = [self.pos]
+        self.events = []  # (kind, text, points, position) for the spectator
+
+    # ---------- what a creature can sense ----------
+    def blocked(self, p):
+        return p in self.walls or p in self.glass or (p == getattr(self, "gate", None) and not self.key)
+
+    def ray(self, turn):
+        dx, dy = DIRS[(self.heading + turn) % 4]
+        x, y = self.pos
+        seen = []
+        for _ in range(7):
+            x, y = x + dx, y + dy
+            p = (x, y)
+            if p in self.walls:
+                break
+            if p == getattr(self, "gate", None):
+                seen.append("gate" if self.key else "locked gate")
+                break
+            seen.append("glass" if p in self.glass else self.items.get(p, "path"))
+        return ", ".join(seen) or "trees"
+
+    def observe(self):
+        scene = f"Ahead: {self.ray(0)}. Left: {self.ray(-1)}. Right: {self.ray(1)}."
+        extra = []
+        if self.index == 2:
+            extra.append("Carrying the key." if self.key else "Not carrying anything.")
+        if self.index == 4 and self.outcomes:
+            extra.append("Recent mushrooms: " + ", ".join(self.outcomes[-4:]) + ".")
+        return dict(
+            room=self.index,
+            goal=self.goal,
+            scene=scene,
+            extra=" ".join(extra),
+            feedback=self.feedback,
+            steps_left=self.limit - self.steps,
+        )
+
+    # ---------- physics ----------
+    def emit(self, kind, text, points=0):
+        self.score += points
+        self.events.append((kind, text, points, self.pos))
+
+    def act(self, a):
+        assert not self.done and a in ACTIONS
+        self.steps += 1
+        if a in ("left", "right"):
+            self.heading = (self.heading + (1 if a == "right" else -1)) % 4
+            self.feedback = "turned " + a
+        elif a == "wait":
+            self.feedback = "waited"
+        else:
+            dx, dy = DIRS[self.heading]
+            dest = (self.pos[0] + dx, self.pos[1] + dy)
+            if dest == getattr(self, "gate", None) and self.key:
+                self.pos = dest
+                self.feedback = "opened the gate"
+                self.emit("win", "OPEN!", 100 + 2 * (self.limit - self.steps))
+                self.done = self.win = True
+            elif self.blocked(dest):
+                what = "glass" if dest in self.glass else "the locked gate" if dest == getattr(self, "gate", None) else "a tree"
+                self.feedback = "bumped into " + what
+                self.emit("bump", "LOCKED" if "gate" in what else "BONK", -2)
+            else:
+                self.pos = dest
+                self.feedback = "stepped forward"
+                self.arrive()
+        if self.index == 5 and not self.done:
+            self.drift()
+        self.trail.append(self.pos)
+        if self.steps >= self.limit and not self.done:
+            self.done = True
+            self.win = self.index == 4 and self.good > 0
+            self.feedback = "out of moves"
+            self.emit("time", "TIME!", 0)
+
+    def arrive(self):
+        thing = self.items.get(self.pos)
+        if thing == "firefly":
+            self.feedback = "caught the firefly"
+            self.emit("win", "GOTCHA!", 100 + 2 * (self.limit - self.steps))
+            self.done = self.win = True
+        elif thing == "apple":
+            self.feedback = "ate the apple"
+            self.emit("win", "YUM!", 100 + 2 * (self.limit - self.steps))
+            self.done = self.win = True
+        elif thing == "purple mushroom":
+            self.feedback = "ate the purple mushroom"
+            self.emit("lose", "ICK!", -50)
+            self.done = True
+        elif thing == "key":
+            del self.items[self.pos]
+            self.key = True
+            self.feedback = "picked up the key"
+            self.emit("key", "KEY!", 30)
+        elif thing and "mushroom" in thing:
+            color = thing.split()[0]
+            good = color == self.reward
+            self.picks += 1
+            self.good += good
+            self.outcomes.append(f"{color} {'rewarded' if good else 'failed'}")
+            self.feedback = f"ate a {color} mushroom, {'rewarded' if good else 'it tasted bad'}"
+            self.emit("win" if good else "lose", "YUM!" if good else "BLEH", 25 if good else -10)
+            self.flip_in -= 1
+            if self.flip_in == 0:
+                self.reward = "red" if self.reward == "blue" else "blue"
+                self.flip_in = self.rng.randint(2, 5)
+            # Respawn; the two colors may swap sides.
+            if self.rng.random() < 0.5:
+                spots = [p for p, t in self.items.items() if "mushroom" in t]
+                a, b = spots
+                self.items[a], self.items[b] = self.items[b], self.items[a]
+            self.pos, self.heading = self.start, 0
+
+    def drift(self):
+        """The firefly flies on about half the ticks. It keeps its direction (momentum) until
+        something blocks it or it changes its mind, and veers away when the creature is close."""
+        if self.rng.random() >= 0.5:
+            return
+        here = next(p for p, t in self.items.items() if t == "firefly")
+        if not hasattr(self, "fly_dir"):
+            self.fly_dir = self.rng.randrange(4)
+        opts = [d for d in range(4) if (here[0] + DIRS[d][0], here[1] + DIRS[d][1]) not in self.walls | self.glass]
+
+        def gap(d):
+            p = (here[0] + DIRS[d][0], here[1] + DIRS[d][1])
+            return abs(p[0] - self.pos[0]) + abs(p[1] - self.pos[1])
+
+        near = abs(here[0] - self.pos[0]) + abs(here[1] - self.pos[1]) <= 2
+        if near and self.rng.random() < 0.6:
+            far = max(gap(d) for d in opts)
+            self.fly_dir = self.rng.choice([d for d in opts if gap(d) == far])
+        elif self.fly_dir not in opts or self.rng.random() < 0.2:
+            self.fly_dir = self.rng.choice(opts)
+        dest = (here[0] + DIRS[self.fly_dir][0], here[1] + DIRS[self.fly_dir][1])
+        del self.items[here]
+        self.items[dest] = "firefly"
+        if dest == self.pos:
+            self.arrive()
+
+    # ---------- the reflex: full-map breadth-first search ----------
+    def reflex(self, target=None):
+        """First action of a shortest route. Knows the whole map, unlike the Qwen lanes."""
+        if self.index == 4:
+            want = target or "red"
+            goals = {p for p, t in self.items.items() if t.startswith(want)}
+            avoid = {p for p, t in self.items.items() if "mushroom" in t and p not in goals}
+        else:
+            goals = {p for p, t in self.items.items() if t in ("apple", "firefly")}
+            if self.index == 2:
+                goals = {self.gate}
+            avoid = {p for p, t in self.items.items() if "mushroom" in t}
+        keys = {p for p, t in self.items.items() if t == "key"}
+        start = (self.pos, self.heading, self.key)
+        seen = {start: None}
+        q = deque([start])
+        while q:
+            s = q.popleft()
+            (x, y), h, k = s
+            if (x, y) in goals and s != start:
+                while seen[s][0] != start:
+                    s = seen[s][0]
+                return seen[s][1]
+            for a in ("forward", "left", "right"):
+                if a == "forward":
+                    p = (x + DIRS[h][0], y + DIRS[h][1])
+                    gate = p == getattr(self, "gate", None)
+                    if p in self.walls or p in self.glass or p in avoid or (gate and not k):
+                        continue
+                    n = (p, h, k or p in keys)
+                else:
+                    n = ((x, y), (h + (1 if a == "right" else -1)) % 4, k)
+                if n not in seen:
+                    seen[n] = (s, a)
+                    q.append(n)
+        return "wait"
+
+
+def reflex_target(room):
+    """Win-stay, lose-shift on the creature's own mushroom history."""
+    if not room.outcomes:
+        return "red"
+    color, result = room.outcomes[-1].split()
+    return color if result == "rewarded" else ("red" if color == "blue" else "blue")
+
+
+# ---------- what every non-Qwen controller is told the goal is (same rules as LilBud School) ----------
+TARGET = {0: "apple", 1: "apple", 3: "apple", 5: "firefly"}
+
+
+def rays(room):
+    """The three rays as lists of cell names, nearest first. 'trees' means a tree right there."""
+    out = {}
+    for turn in (0, -1, 1):
+        r = room.ray(turn)
+        out[turn] = [] if r == "trees" else r.split(", ")
+    return out
+
+
+def wanted(room):
+    if room.index == 2:
+        return "gate" if room.key else "key"
+    if room.index == 4:
+        return reflex_target(room) + " mushroom"
+    return TARGET[room.index]
+
+
+def bad(room, cell):
+    """Things to avoid stepping into, given the current goal."""
+    if room.index == 0:
+        return cell == "purple mushroom"
+    if room.index == 4:
+        return cell.endswith("mushroom") and cell != wanted(room)
+    return cell in ("glass", "locked gate")
+
+
+def eyes_reflex(room, rng):
+    """LilBud School's fair rival: rules on the rays only, no memory. Copied unchanged."""
+    seen = rays(room)
+    goal = wanted(room)
+    for turn in (0, -1, 1):
+        cells = seen[turn]
+        if goal in cells:
+            before = cells[: cells.index(goal)]
+            if all(c == "path" for c in before):
+                return {0: "forward", -1: "left", 1: "right"}[turn]
+    ahead = seen[0]
+    if ahead and not bad(room, ahead[0]) and ahead[0] != "glass":
+        if not (room.feedback.startswith("turned") and rng.random() < 0.15):
+            return "forward"
+
+    def run(cells):
+        n = 0
+        for c in cells:
+            if c != "path":
+                break
+            n += 1
+        return n
+
+    left, right = run(seen[-1]), run(seen[1])
+    if left == right:
+        return rng.choice(("left", "right"))
+    return "left" if left > right else "right"
+
+
+========================================
+FILE: gridcode.py
+========================================
+"""Grid code: the second counter. A vector for place, a matrix for movement.
+
+Four modules of different scale and orientation. Each module has three plane waves at
+60 degrees, the hexagonal grid-cell layout. A place x is the vector
+
+    v(x) = [cos(g . x), sin(g . x)]  for all 12 wave vectors g        (24 numbers)
+
+and a movement dx is a block-diagonal rotation with angle g . dx in each 2x2 block:
+
+    v(x + dx) = M(dx) v(x),   M(dx) = exp(A(dx)),  A linear in dx.
+
+This is the vector/matrix pair of Gao, Xie, Zhu and Wu (ICLR 2019). Counting movements is
+adding phases. The creature keeps only v and recovers where it is by decoding v.
+"""
+
+import numpy as np
+
+SCALES = (2.3, 3.3, 4.7, 6.8)
+
+
+class GridCode:
+    def __init__(self, scales=SCALES, seed=7):
+        rng = np.random.default_rng(seed)
+        waves = []
+        for lam in scales:
+            tilt = rng.uniform(0, np.pi / 3)
+            for j in range(3):
+                a = tilt + j * np.pi / 3
+                waves.append(4 * np.pi / (np.sqrt(3) * lam) * np.array([np.cos(a), np.sin(a)]))
+        self.G = np.array(waves)  # (12, 2)
+        self.dim = 2 * len(self.G)
+        self.v = self.encode((0.0, 0.0))
+
+    def encode(self, x):
+        ph = self.G @ np.asarray(x, float).reshape(2)
+        return np.stack([np.cos(ph), np.sin(ph)], 1).ravel()
+
+    def encode_many(self, xs):
+        ph = np.asarray(xs, float) @ self.G.T  # (N, 12)
+        return np.stack([np.cos(ph), np.sin(ph)], 2).reshape(len(xs), -1)
+
+    def matrix(self, dx):
+        """M(dx) written out, for anyone who wants to see the movement as a matrix."""
+        ang = self.G @ np.asarray(dx, float)
+        M = np.zeros((self.dim, self.dim))
+        for i, a in enumerate(ang):
+            c, s = np.cos(a), np.sin(a)
+            M[2 * i : 2 * i + 2, 2 * i : 2 * i + 2] = [[c, -s], [s, c]]
+        return M
+
+    def transport(self, dx):
+        """Efference copy of a step: v <- M(dx) v, block by block."""
+        ang = self.G @ np.asarray(dx, float)
+        c, s = np.cos(ang), np.sin(ang)
+        v = self.v.reshape(-1, 2)
+        self.v = np.stack([c * v[:, 0] - s * v[:, 1], s * v[:, 0] + c * v[:, 1]], 1).ravel()
+
+    def set(self, x):
+        """Landmark reset: re-anchor the phases to a place."""
+        self.v = self.encode(x)
+
+    def decode(self, near, radius=2.0, step=0.125):
+        """Best place within a window around a guess. Returns (place, match in [-1, 1])."""
+        near = np.asarray(near, float)
+        r = np.arange(-radius, radius + 1e-9, step)
+        xs = np.stack(np.meshgrid(r, r, indexing="ij"), -1).reshape(-1, 2) + near
+        scores = self.encode_many(xs) @ self.v / len(self.G)
+        i = int(np.argmax(scores))
+        return xs[i], float(scores[i])
+
+    def phases(self):
+        """Phase of each wave, for drawing the modules."""
+        v = self.v.reshape(-1, 2)
+        return np.arctan2(v[:, 1], v[:, 0])
+
+
+========================================
+FILE: meaning.py
+========================================
+"""Meaning: vectors for things and for riddles, from a frozen Qwen3-1.7B (or stand-ins).
+
+Every readout gives two things in one space: a vector w for each of the 18 things, and a
+query vector q for each riddle, such that q . w says how well the thing fits the riddle.
+
+  word   q = Qwen's final normed state where it is about to name the answer,
+         w = the unembedding row of the thing's first token. q . w is the logit.
+  J<L>   the J-lens at block L. w = the average gradient of the thing's logit with respect to
+         the block-L state at the answer slot, fit on 12 neutral riddles about other things,
+         never the test riddles. q = the block-L state of the riddle, minus the average state.
+  text   no vectors: Qwen's exact log-probability of " <thing>" (all its tokens) as the answer.
+         The language-only ceiling the field cannot beat.
+
+w vectors are centred over the 18 things, so a score says "better or worse than average".
+
+python meaning.py     computes everything once and writes runs/meaning_qwen.npz (GPU, a few minutes)
+"""
+
+import json
+from pathlib import Path
+import numpy as np
+from riddle import VOCAB, riddle_list
+
+MODEL = "Qwen/Qwen3-1.7B"
+REV = "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+LAYERS = (7, 14, 21)
+FIELD_LAYER = 14  # declared before any result: the J layer the headline field run uses
+CACHE = Path(__file__).parent / "runs" / "meaning_qwen.npz"
+
+FEWSHOT = (
+    "Riddle: Find something that flies and has feathers.\nAnswer: the bird\n\n"
+    "Riddle: Find what you sit on at a table.\nAnswer: the chair\n\n"
+)
+# Riddles about things outside VOCAB, used only to fit the J-lens.
+LENS_RIDDLES = [
+    "Find what you sleep in at night.", "Go to the thing you drive on a road.",
+    "Find the furry pet that purrs.", "Go to the tall plant with a trunk and leaves.",
+    "Find what you write with on paper.", "Go to what you open to walk into a house.",
+    "Find what you wear inside your shoe.", "Go to the sweet food with candles on a birthday.",
+    "Find the thing that rings when someone calls.", "Go to what shines in the night sky.",
+    "Find what keeps you dry in the rain.", "Go to the musical instrument with black and white keys.",
+]
+
+
+def prompt(riddle):
+    return FEWSHOT + f"Riddle: {riddle}\nAnswer: the"
+
+
+def unit_random(dim, key):
+    import zlib
+    rng = np.random.default_rng(zlib.crc32(key.encode()))
+    v = rng.standard_normal(dim)
+    return v / np.linalg.norm(v)
+
+
+def centred(vectors):
+    words = list(vectors)
+    W = np.stack([vectors[w] for w in words])
+    W = W - W.mean(0)
+    return {w: W[i] for i, w in enumerate(words)}
+
+
+class Readout:
+    """One way of reading meaning: word vectors and one query per riddle."""
+
+    def __init__(self, name, words, queries):
+        self.name, self.words, self.queries = name, words, queries
+
+    def scores(self, riddle):
+        q = self.queries[riddle]
+        return {w: float(q @ v) for w, v in self.words.items()}
+
+
+def random_readout(dim=64):
+    words = centred({w: unit_random(dim, "w/" + w) for w in VOCAB})
+    queries = {r: unit_random(dim, "q/" + r) for _, r in riddle_list()}
+    return Readout("random", words, queries)
+
+
+def oracle_readout(dim=64):
+    """Knows the answer: the riddle's query is exactly the target's word vector."""
+    words = centred({w: unit_random(dim, "w/" + w) for w in VOCAB})
+    queries = {r: words[t] for t, r in riddle_list()}
+    return Readout("oracle", words, queries)
+
+
+class Qwen:
+    """Frozen Qwen3. Pads on the left and passes position ids, so batches score like singles."""
+
+    def __init__(self, model=None, tok=None):
+        import torch
+        self.t = torch
+        if model is None:
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+            dev = "cuda" if torch.cuda.is_available() else "cpu"
+            dtype = (torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16) if dev == "cuda" else torch.float32
+            print(MODEL, REV, dev, dtype, flush=True)
+            tok = AutoTokenizer.from_pretrained(MODEL, revision=REV)
+            model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REV, dtype=dtype, attn_implementation="sdpa").to(dev)
+        self.model = model.eval().requires_grad_(False)
+        self.tok = tok
+        self.dev = next(model.parameters()).device
+        self.pad = tok.eos_token_id if getattr(tok, "eos_token_id", None) is not None else 0
+
+    def ids(self, text):
+        return self.tok.encode(text, add_special_tokens=False)
+
+    def batch(self, seqs):
+        torch = self.t
+        n = max(len(s) for s in seqs)
+        ids = torch.full((len(seqs), n), self.pad, dtype=torch.long)
+        mask = torch.zeros((len(seqs), n), dtype=torch.long)
+        for i, s in enumerate(seqs):
+            ids[i, n - len(s):] = torch.tensor(s)
+            mask[i, n - len(s):] = 1
+        pos = (mask.cumsum(1) - 1).clamp(min=0)
+        return ids.to(self.dev), mask.to(self.dev), pos.to(self.dev)
+
+    def states(self, texts):
+        """Last-token residual after every block (list over blocks) and the final normed state."""
+        torch = self.t
+        ids, mask, pos = self.batch([self.ids(t) for t in texts])
+        with torch.no_grad():
+            out = self.model(input_ids=ids, attention_mask=mask, position_ids=pos, output_hidden_states=True)
+        hs = out.hidden_states  # embeddings, block 0 .. block n-2, final normed
+        blocks = [h[:, -1].float().cpu().numpy() for h in hs[1:-1]]
+        return blocks, hs[-1][:, -1].float().cpu().numpy()
+
+    def unembed(self, token):
+        return self.model.lm_head.weight[token].float().cpu().numpy()
+
+    def jlens(self, texts, words, layers):
+        """J-vectors: mean over texts of d logit(first token of word) / d (block-L state), last slot."""
+        torch = self.t
+        emb = self.model.get_input_embeddings()
+        out = {L: {w: 0.0 for w in words} for L in layers}
+        for text in texts:
+            ids, mask, pos = self.batch([self.ids(text)])
+            x = emb(ids).detach().requires_grad_(True)
+            res = self.model(inputs_embeds=x, attention_mask=mask, position_ids=pos, output_hidden_states=True)
+            logits = res.logits[0, -1].float()
+            hs = [res.hidden_states[L + 1] for L in layers]
+            for k, w in enumerate(words):
+                tokid = self.ids(" " + w)[0]
+                grads = torch.autograd.grad(logits[tokid], hs, retain_graph=k < len(words) - 1)
+                for L, g in zip(layers, grads):
+                    out[L][w] = out[L][w] + g[0, -1].float().cpu().numpy() / len(texts)
+        return out
+
+    def answer_logprobs(self, riddle, words):
+        """Exact log P(' word' | riddle prompt), all tokens of the word."""
+        torch = self.t
+        base = self.ids(prompt(riddle))
+        seqs = [base + self.ids(" " + w) for w in words]
+        ids, mask, pos = self.batch(seqs)
+        with torch.no_grad():
+            logp = torch.log_softmax(self.model(input_ids=ids, attention_mask=mask, position_ids=pos).logits.float(), -1)
+        n = ids.shape[1]
+        out = {}
+        for i, (s, w) in enumerate(zip(seqs, words)):
+            tail = len(s) - len(base)
+            total = 0.0
+            for j in range(tail):
+                at = n - tail + j
+                total += float(logp[i, at - 1, ids[i, at]])
+            out[w] = total
+        return out
+
+
+def compute(qwen, layers=LAYERS):
+    """Everything the riddle exam needs, as plain arrays."""
+    pairs = riddle_list()
+    riddles = [r for _, r in pairs]
+    blocks, final = qwen.states([prompt(r) for r in riddles])
+    lens_blocks, _ = qwen.states([prompt(r) for r in LENS_RIDDLES])
+    tokens = {w: qwen.ids(" " + w) for w in VOCAB}
+    data = dict(riddles=np.array(riddles), vocab=np.array(VOCAB),
+                single_token=np.array([len(tokens[w]) == 1 for w in VOCAB]))
+    data["word_w"] = np.stack([qwen.unembed(tokens[w][0]) for w in VOCAB])
+    data["word_q"] = final
+    J = qwen.jlens([prompt(r) for r in LENS_RIDDLES], VOCAB, layers)
+    for L in layers:
+        data[f"J{L}_w"] = np.stack([J[L][w] for w in VOCAB])
+        data[f"J{L}_q"] = blocks[L] - lens_blocks[L].mean(0)  # centred on the lens riddles, not the test ones
+    data["text"] = np.array([[qwen.answer_logprobs(r, VOCAB)[w] for w in VOCAB] for r in riddles])
+    data["layers"] = np.array(layers)
+    return data
+
+
+def readouts(data):
+    """Readout objects from computed arrays (Qwen) plus the two stand-ins."""
+    vocab = [str(w) for w in data["vocab"]]
+    riddles = [str(r) for r in data["riddles"]]
+    out = {"oracle": oracle_readout(), "random": random_readout()}
+    names = ["word"] + [f"J{int(L)}" for L in data["layers"]]
+    for name in names:
+        W = data[f"{name}_w"]
+        words = centred({w: W[i] for i, w in enumerate(vocab)})
+        queries = {r: data[f"{name}_q"][i] for i, r in enumerate(riddles)}
+        out[name] = Readout(name, words, queries)
+    return out
+
+
+def load(path=CACHE):
+    return dict(np.load(path, allow_pickle=False)) if Path(path).exists() else None
+
+
+def main():
+    data = compute(Qwen())
+    CACHE.parent.mkdir(exist_ok=True)
+    np.savez_compressed(CACHE, **data)
+    multi = [w for w, s in zip(VOCAB, data["single_token"]) if not s]
+    print("wrote", CACHE, "| things split into several tokens:", multi or "none")
+
+
+if __name__ == "__main__":
+    main()
+
+
+========================================
+FILE: requirements.txt
+========================================
+numpy>=1.26
+pygame-ce>=2.5.3,<3
+
+
+========================================
+FILE: riddle.py
+========================================
+"""Riddle Garden: the goal is only a riddle. The creature must find the thing it describes.
+
+A 9 x 9 meadow with a few trees and four things lying in the grass, drawn from 18. The
+creature sees the names of things in its rays, as in the forest. The goal is a riddle that
+names none of the 18 things. Walking onto the right thing wins; walking onto a wrong thing
+costs 20 points and the creature is told "that is not it".
+
+Nothing here knows what a riddle means. Meaning comes only from the vectors a mind supplies.
+"""
+
+import random
+from forest import Room
+
+VOCAB = [
+    "apple", "key", "bread", "knife", "cup", "shoe", "rope", "fish", "bone",
+    "coin", "flower", "book", "lamp", "hammer", "ball", "hat", "clock", "spoon",
+]
+
+# Two riddles per thing. None mentions any word of VOCAB, so echoing a word cannot help.
+RIDDLES = {
+    "apple": ["Find something sweet and crunchy that grows on a tree.", "Go to the round red fruit."],
+    "key": ["Find the thing that opens a lock.", "Go to what you turn in a door to unlock it."],
+    "bread": ["Find something a baker makes from flour.", "Go to the food you slice to make a sandwich."],
+    "knife": ["Find the tool with a sharp blade for cutting.", "Go to what a cook uses to chop vegetables."],
+    "cup": ["Find something you drink tea from.", "Go to the small container with a handle for hot drinks."],
+    "shoe": ["Find something you wear on your foot.", "Go to what you tie with laces before a walk."],
+    "rope": ["Find something long you can tie knots in.", "Go to what sailors use to tie a boat to the dock."],
+    "fish": ["Find the animal that swims with fins and gills.", "Go to what an angler hopes to catch."],
+    "bone": ["Find what a dog loves to chew.", "Go to the hard white part of a skeleton."],
+    "coin": ["Find a small round piece of metal money.", "Go to what you drop into a piggy bank."],
+    "flower": ["Find something with petals that smells nice.", "Go to what a bee visits for nectar."],
+    "book": ["Find something with pages you can read.", "Go to what you borrow from a library."],
+    "lamp": ["Find what you switch on to light a dark room.", "Go to the thing with a bulb and a shade."],
+    "hammer": ["Find the tool for hitting nails.", "Go to what a carpenter swings to drive in a nail."],
+    "ball": ["Find a round toy you can throw and kick.", "Go to what players chase across a soccer field."],
+    "hat": ["Find something you wear on your head.", "Go to what a magician pulls a rabbit out of."],
+    "clock": ["Find what tells you the time.", "Go to the thing with hands that ticks on the wall."],
+    "spoon": ["Find what you eat soup with.", "Go to what you stir sugar into tea with."],
+}
+
+LIMIT = 45
+
+
+def riddle_list():
+    """All (thing, riddle) pairs in a fixed order."""
+    return [(w, r) for w in VOCAB for r in RIDDLES[w]]
+
+
+class RiddleRoom(Room):
+    def __init__(self, target, riddle, seed, match=0, n_things=4, n_trees=4):
+        rng = random.Random(f"riddle/{target}/{riddle}/{seed}/{match}")
+        self.rng = rng
+        self.index, self.name, self.limit = 6, "Riddle Garden", LIMIT
+        self.goal = riddle
+        self.target = target
+        size = 9
+        self.walls = {(x, y) for x in range(size) for y in range(size) if x in (0, size - 1) or y in (0, size - 1)}
+        self.glass = set()
+        self.start = (4, 7)
+        inner = [(x, y) for x in range(1, 8) for y in range(1, 8) if (x, y) != self.start and abs(x - 4) + abs(y - 7) > 1]
+        rng.shuffle(inner)
+        for p in inner[:n_trees]:
+            self.walls.add(p)
+        free = [p for p in inner[n_trees:]]
+        others = [w for w in VOCAB if w != target]
+        rng.shuffle(others)
+        things = [target] + others[: n_things - 1]
+        self.items = {p: w for p, w in zip(free, things)}
+        self.things = things
+        self.reward = "red"
+        self.flip_in = 99
+        self.pos, self.heading = self.start, 0
+        self.steps = self.score = self.picks = self.good = 0
+        self.key = self.done = self.win = False
+        self.feedback = "just arrived"
+        self.outcomes, self.trail, self.events = [], [self.pos], []
+        self.wrong = 0
+
+    def arrive(self):
+        thing = self.items.get(self.pos)
+        if thing is None:
+            return
+        if thing == self.target:
+            self.feedback = f"found the {thing}"
+            self.emit("win", "YES!", 100 + 2 * (self.limit - self.steps))
+            self.done = self.win = True
+        else:
+            self.wrong += 1
+            self.feedback = f"touched the {thing}, that is not it"
+            self.emit("lose", "NOPE", -20)
+
+    def solvable(self):
+        """The target can be reached from the start without stepping on anything else."""
+        from collections import deque
+        seen, q = {self.start}, deque([self.start])
+        while q:
+            x, y = q.popleft()
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                p = (x + dx, y + dy)
+                if p in seen or p in self.walls:
+                    continue
+                if self.items.get(p) == self.target:
+                    return True
+                if p in self.items:
+                    continue
+                seen.add(p)
+                q.append(p)
+        return False
+
+
+def make(target, riddle, seed, match=0):
+    """A solvable garden for this riddle (tries further layouts if trees wall the target in)."""
+    for k in range(50):
+        room = RiddleRoom(target, riddle, seed * 100 + k, match)
+        if room.solvable():
+            return room
+    raise RuntimeError("no solvable layout")
+
+
+========================================
+FILE: riddle_exam.py
+========================================
+"""Riddle exam: does Qwen's J-space fuse with the slow field well enough to move the creature?
+
+python meaning.py         once, on the GPU: Qwen's vectors for the 18 things and 36 riddles
+python riddle_exam.py     then this (CPU, seconds): writes runs/riddle-<time>/riddle_report.json
+
+Three questions, kept apart:
+
+1. language  Does Qwen know the answer at all? Top-1 among all 18 things and among the 4 that
+             are in the garden, for each readout and for Qwen's exact text probability.
+2. fusion    With the 4 things bound at their places in the grid-code memory, does the peak of
+             the meaning landscape V(x) = q . M p(x) land on the same thing Qwen picks by name?
+             Field accuracy versus direct accuracy is the price of superposing meaning in space.
+3. moving    The creature in the garden: wins, wrong touches, moves, for each readout through
+             the field and directly, plus oracle (knows the answer) and random vectors.
+
+The headline readouts, fixed before any run: "word" and "J14" through the field.
+"""
+
+import argparse
+from datetime import datetime
+import json
+from pathlib import Path
+import time
+import numpy as np
+import babble
+import meaning
+from riddle import VOCAB, riddle_list, make
+from semantic import RiddleCreature
+from gridcode import GridCode
+from field import WordMemory
+
+LAYOUTS = range(2)  # gardens per riddle
+
+
+def gardens():
+    return [(t, r, s, make(t, r, s)) for t, r in riddle_list() for s in LAYOUTS]
+
+
+def language(readouts, data):
+    out = {}
+    pairs = riddle_list()
+    for name, ro in readouts.items():
+        top18 = np.mean([max(ro.scores(r), key=ro.scores(r).get) == t for t, r in pairs])
+        out[name] = dict(top1_of_18=round(float(top18), 3))
+    if data is not None:
+        text = data["text"]
+        out["text"] = dict(top1_of_18=round(float(np.mean([VOCAB[int(np.argmax(text[i]))] == t for i, (t, _) in enumerate(pairs)])), 3))
+    return out
+
+
+def present_accuracy(readouts, data, rooms):
+    """Top-1 among the 4 things in each garden: by name, and through the superposed field."""
+    grid = GridCode()
+    out = {}
+    index = {r: i for i, (_, r) in enumerate(riddle_list())}
+    for name, ro in list(readouts.items()) + ([("text", None)] if data is not None else []):
+        by_name = by_field = 0
+        for t, r, s, room in rooms:
+            things = {w: p for p, w in room.items.items()}
+            if ro is None:
+                sc = {w: float(data["text"][index[r], VOCAB.index(w)]) for w in things}
+                by_name += max(sc, key=sc.get) == t
+                continue
+            sc = ro.scores(r)
+            by_name += max(things, key=lambda w: sc[w]) == t
+            mem = WordMemory(grid, vectors=ro.words)
+            for w, p in things.items():
+                mem.bind(w, np.array(p, float))
+            q = ro.queries[r]
+            v = {w: float(q @ mem.content(np.array(p, float))) for w, p in things.items()}
+            by_field += max(v, key=v.get) == t
+        row = dict(top1_of_4_by_name=round(by_name / len(rooms), 3))
+        if ro is not None:
+            row["top1_of_4_through_field"] = round(by_field / len(rooms), 3)
+        out[name] = row
+    return out
+
+
+def kernel_profile():
+    """How much a bound meaning leaks to places d cells away: k(0, d) along a row."""
+    g = GridCode()
+    p0 = g.encode((0, 0)) / np.sqrt(12)
+    return {d: round(float(p0 @ (g.encode((d, 0)) / np.sqrt(12))), 3) for d in range(0, 7)}
+
+
+def run(readout, through_field, gains, rooms):
+    t0 = time.time()
+    wins = wrong = moves = score = 0
+    for t, r, s, _ in rooms:
+        room = make(t, r, s)
+        me = RiddleCreature(readout, r, through_field=through_field, gains=gains)
+        me.start(room)
+        while not room.done:
+            room.act(me.act())
+            if not room.done:
+                me.sense(room)
+        wins += room.win
+        wrong += room.wrong
+        moves += room.steps
+        score += room.score
+    n = len(rooms)
+    res = dict(wins=wins, episodes=n, win_rate=round(wins / n, 3), wrong_touches_per_episode=round(wrong / n, 2),
+               mean_moves=round(moves / n, 1), mean_score=round(score / n, 1), seconds=round(time.time() - t0, 1))
+    label = f"{readout.name}_{'field' if through_field else 'direct'}"
+    print(f"{label:16s} wins {wins:3d}/{n}  wrong/ep {res['wrong_touches_per_episode']:4.2f}  moves {res['mean_moves']:5.1f}")
+    return label, res
+
+
+def main():
+    p = argparse.ArgumentParser(description="Riddle exam")
+    p.add_argument("--meaning", default=str(meaning.CACHE), help="vectors from meaning.py")
+    p.add_argument("--out", default=None)
+    args = p.parse_args()
+    data = meaning.load(args.meaning)
+    if data is None:
+        print("No Qwen vectors found; running oracle and random only. Run python meaning.py first for Qwen.")
+        readouts = {"oracle": meaning.oracle_readout(), "random": meaning.random_readout()}
+    else:
+        readouts = meaning.readouts(data)
+    gains = babble.load() or babble.gains(babble.fit(babble.collect()))
+    rooms = gardens()
+
+    report = dict(config=dict(created=datetime.now().isoformat(timespec="seconds"), riddles=len(riddle_list()),
+                              gardens_per_riddle=len(LAYOUTS), things_per_garden=4,
+                              headline=["word_field", f"J{meaning.FIELD_LAYER}_field"]),
+                  kernel_k0d=kernel_profile())
+    if data is not None:
+        report["multi_token_things"] = [w for w, s in zip(VOCAB, data["single_token"]) if not s]
+    report["language"] = language(readouts, data)
+    report["fusion"] = present_accuracy(readouts, data, rooms)
+    print("\nlanguage (top-1 of 18) and fusion (top-1 of the 4 present: by name / through field)")
+    for name, row in report["language"].items():
+        fu = report["fusion"].get(name, {})
+        print(f"  {name:8s} of18 {row['top1_of_18']:.2f}   of4 name {fu.get('top1_of_4_by_name', float('nan')):.2f}"
+              f"   field {fu.get('top1_of_4_through_field', float('nan')):.2f}")
+    print("\nmoving")
+    report["moving"] = {}
+    for name, ro in readouts.items():
+        for through in (True, False):
+            if name == "oracle" and not through:
+                continue
+            label, res = run(ro, through, gains, rooms)
+            report["moving"][label] = res
+    out = Path(args.out or f"runs/riddle-{datetime.now():%Y%m%d-%H%M%S}")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "riddle_report.json").write_text(json.dumps(report, indent=1))
+    print("\nwrote", out / "riddle_report.json")
+
+
+if __name__ == "__main__":
+    main()
+
+
+========================================
+FILE: ring.py
+========================================
+"""Heading ring: the first counter. A bump of activity on a ring of 72 direction units.
+
+Turning is a rotation of the ring. Its generator G = -d/da (shift along the ring) is
+diagonal in the Fourier basis, so exp(delta * G) multiplies harmonic k by exp(-i k delta).
+That makes a turn of any angle, including fractions of a unit, an exact matrix exponential.
+
+Angle convention used everywhere in Next: 0 = the direction the creature faced at birth
+("north" of its own frame), clockwise positive, so a right turn is about +pi/2.
+"""
+
+import numpy as np
+
+
+class HeadingRing:
+    def __init__(self, n=72, kappa=8.0):
+        self.n, self.kappa = n, kappa
+        self.pref = np.arange(n) * 2 * np.pi / n
+        self.k = np.fft.fftfreq(n, d=1.0 / n)  # integer harmonics 0, 1, ..., -1
+        self.set(0.0)
+
+    def bump(self, theta):
+        return np.exp(self.kappa * (np.cos(self.pref - theta) - 1.0))
+
+    def set(self, theta):
+        """Landmark reset: snap the bump to an angle."""
+        self.r = self.bump(theta)
+
+    def rotate(self, delta):
+        """Efference copy of a turn: r <- exp(delta * G) r, done in the Fourier basis."""
+        f = np.fft.fft(self.r)
+        self.r = np.real(np.fft.ifft(f * np.exp(-1j * self.k * delta)))
+
+    @property
+    def vector(self):
+        return (self.r * np.exp(1j * self.pref)).sum()
+
+    @property
+    def angle(self):
+        return float(np.angle(self.vector))
+
+    @property
+    def sharpness(self):
+        """1 for a perfect bump, lower when the bump smears."""
+        return float(abs(self.vector) / self.r.sum())
+
+
+def wrap(a):
+    """Angle into (-pi, pi]."""
+    return float((a + np.pi) % (2 * np.pi) - np.pi)
+
+
+def unit(theta):
+    """Direction vector for an angle, in grid coordinates where y grows downward."""
+    return np.array([np.sin(theta), -np.cos(theta)])
+
+
+========================================
+FILE: semantic.py
+========================================
+"""The riddle creature: the same body and slow field, with a goal that is only a vector.
+
+Every thing it sees is bound into the word memory as w (x) p(x): its meaning vector from a
+readout (Qwen's unembedding row, or a J-lens vector) times the grid code of its place. The
+riddle is a query vector q. The meaning landscape over its remembered map is
+
+    V(x) = q . M p(x) = sum_i (q . w_i) k(x_i, x),     k(x, x') = p(x) . p(x')
+
+Qwen's preference for each thing, smeared over space by the grid-code kernel. The creature
+walks to the remembered place where V is highest, if that is close to the best any of the
+18 things could score; otherwise it keeps exploring. Touching a wrong thing ("that is not
+it") unbinds it.
+
+through_field=False is the control: it reads each thing's score straight off its name, with
+no superposition. Field minus direct is what the fusion costs.
+"""
+
+import numpy as np
+from creature import Creature
+from field import is_item
+
+
+class RiddleCreature(Creature):
+    def __init__(self, readout, riddle, through_field=True, accept=0.8, **kw):
+        super().__init__(**kw)
+        self.word_vectors = readout.words
+        self.q = readout.queries[riddle]
+        self.by_name = readout.scores(riddle)  # what each of the 18 things scores, by name
+        self.best_possible = max(self.by_name.values())
+        self.through_field, self.accept = through_field, accept
+        self.label = f"{readout.name}_{'field' if through_field else 'direct'}"
+
+    def start(self, room):
+        self.rejected = set()
+        self.landscape = {}
+        self.target_kind = None
+        super().start(room)
+
+    def on_feedback(self, fb, x):
+        if "that is not it" in fb:
+            c = self.field.cell(x)
+            kind = self.field.kind[c]
+            if is_item(kind) and c not in self.rejected:
+                self.rejected.add(c)
+                self.memory.unbind(kind, self.field.place(c))
+
+    def value(self, c):
+        if self.through_field:
+            return float(self.q @ self.memory.content(self.field.place(c)))
+        return self.by_name.get(self.field.kind[c], -np.inf)
+
+    def goal(self, room):
+        f = self.field
+        cands = [c for c in f.item_cells() if c not in self.rejected]
+        self.landscape = {c: self.value(c) for c in cands}
+        self.conf, self.goal_place, self.target_kind = 0.0, None, None
+        target = None
+        if cands:
+            c = max(cands, key=self.landscape.get)
+            good = self.landscape[c] >= self.accept * self.best_possible
+            if good or not f.frontier():
+                target = c
+        if target is not None:
+            self.target_kind = f.kind[target]
+            self.goal_place, self.conf, self.mode = f.place(target), 1.0, "HOMING"
+        else:
+            self.mode = "EXPLORE"
+        want = target
+
+        def passable(kind, _want=want):
+            if kind in ("", "path", "firefly"):
+                return True
+            if kind in ("tree", "glass", "gate", "locked gate"):
+                return False
+            return _want is not None and kind == f.kind[_want]  # never step on things it does not want
+
+        return ([want] if want is not None else []), passable
+
+
+========================================
+FILE: sweep.py
+========================================
+"""Theta sweeps: the creature reads its own map by sweeping a beam out from where it stands.
+
+After Vollan et al. (Nature 2025): in each theta cycle the decoded position sweeps outward
+from the animal, alternating left and right of heading (about 24-30 degrees to each side in
+rats), and the sweeps follow an internal direction signal that can lead the head.
+
+What changes with a goal (Moser lab, Science, the fishing-rod task): when the rat pursues
+food, the sweeps narrow toward it, and when it loses track, the sweeps turn toward the food
+before the body does. Here a pursuit confidence c in [0, 1] drives three knobs together:
+
+    width   alpha(c) = alpha_wide + (alpha_narrow - alpha_wide) c     narrower when sure
+    rate    sweeps per tick = base + (max - base) c                   faster when sure
+    center  heading + 0.85 c wrap(goal bearing - heading)             leads the body
+
+The faster rate is this model's choice. In rats theta frequency rises with running speed;
+I found no report of a pursuit-specific rise.
+
+Each sweep samples the goal wave along its beam until it hits something solid. When no
+sweep finds a better value than where the creature stands, the next sweeps open wider, up
+to all the way round, like a rat stopping to look both ways.
+
+Sweeps choose where to turn. The step itself still checks the single cell ahead.
+"""
+
+import numpy as np
+from ring import unit, wrap
+
+DEG = np.pi / 180
+
+
+class ThetaSweep:
+    def __init__(self, wide=55 * DEG, narrow=8 * DEG, length=3.0, base_rate=2, max_rate=6, widen=40 * DEG):
+        self.wide, self.narrow, self.length = wide, narrow, length
+        self.base_rate, self.max_rate, self.widen = base_rate, max_rate, widen
+        self.side = 1
+        self.last, self.center, self.alpha, self.rate = [], 0.0, wide, base_rate
+
+    def width(self, conf):
+        return self.wide + (self.narrow - self.wide) * conf
+
+    def cycles(self, conf):
+        return int(round(self.base_rate + (self.max_rate - self.base_rate) * conf))
+
+    def trace(self, x, angle, D, field, passable):
+        """Walk one beam: best (lowest) goal-wave value before it hits something solid."""
+        best, end = np.inf, x
+        u = unit(angle)
+        prev = field.cell(x)
+        for r in np.arange(0.25, self.length + 1e-9, 0.25):
+            p = x + r * u
+            c = field.cell(p)
+            if c == prev:
+                continue
+            if not field.inside(c) or not passable(field.get(c)):
+                break
+            if c[0] != prev[0] and c[1] != prev[1]:  # diagonal: no squeezing between two corners
+                if not (passable(field.get((c[0], prev[1]))) or passable(field.get((prev[0], c[1])))):
+                    break
+            best = min(best, D[c] + 0.1 * r)
+            end, prev = p, c
+        return best, end
+
+    def run(self, x, heading, D, field, passable, bearing=None, conf=0.0):
+        """One tick of sweeps. Returns the best sweep as (value, angle, side), or None."""
+        self.center = heading if bearing is None else heading + 0.85 * conf * wrap(bearing - heading)
+        self.alpha = self.width(conf)
+        self.rate = n = self.cycles(conf)
+        here = D[field.cell(x)]
+        sweeps, best, i = [], None, 0
+        while i < n and i < 14:
+            self.side = -self.side
+            angle = self.center + self.side * self.alpha
+            value, end = self.trace(x, angle, D, field, passable)
+            sweeps.append(dict(angle=angle, end=end, value=value, side=self.side, alpha=self.alpha))
+            if best is None or value < best[0]:
+                best = (value, angle, self.side)
+            i += 1
+            if i == n and best[0] >= here and self.alpha < np.pi:
+                self.alpha = min(np.pi, self.alpha + self.widen)  # look wider
+                n += 2
+        self.last = sweeps
+        return best
+
+
+========================================
+FILE: test_next.py
+========================================
+"""Offline tests. python -m pytest -q   (or python test_next.py)"""
+
+import os
+import random
+import re
+from pathlib import Path
+import numpy as np
+import forest
+import babble
+from ring import HeadingRing, wrap
+from gridcode import GridCode
+from field import WordMemory
+from creature import Creature
+
+SEEDS = [(s, m) for s in range(500, 506) for m in range(2)]  # LilBud School's exam layouts
+
+
+def play(room_index, **kw):
+    gains = babble.gains(babble.fit(babble.collect()))
+    wins, minds = 0, []
+    for s, m in SEEDS:
+        r = forest.Room(room_index, s, m)
+        me = Creature(gains=gains, **kw)
+        me.start(r)
+        while not r.done:
+            r.act(me.act())
+            if not r.done:
+                me.sense(r)
+        wins += r.win
+        minds.append(me)
+    return wins, minds
+
+
+def test_ring_rotation_is_exact():
+    ring = HeadingRing()
+    for d in (0.3, -1.1, np.pi / 2, 2.9):
+        ring.set(0.4)
+        ring.rotate(d)
+        assert abs(wrap(ring.angle - (0.4 + d))) < 1e-9
+    assert ring.sharpness > 0.9
+
+
+def test_grid_movement_is_a_matrix():
+    g = GridCode()
+    g.set((0.0, 0.0))
+    for dx in ((1, 0), (0, -1), (0.5, 2.25), (-3, 1)):
+        before = g.v.copy()
+        g.transport(dx)
+        assert np.allclose(g.v, g.matrix(dx) @ before)
+    assert np.allclose(g.v, g.encode((-1.5, 2.25)))
+
+
+def test_grid_decode_is_unique_nearby():
+    g = GridCode()
+    for x in ((0, 0), (3, -4), (-7, 5), (2.5, 1.0)):
+        g.set(x)
+        found, match = g.decode(np.array(x) + (0.75, -0.5))
+        assert np.allclose(found, x, atol=0.13) and match > 0.99
+
+
+def test_word_memory_finds_places():
+    g = GridCode()
+    mem = WordMemory(g)
+    places = [np.array([x, y], float) for x in range(-4, 5) for y in range(-4, 5)]
+    put = {"apple": (2, -3), "key": (-4, 1), "red mushroom": (0, 4), "blue mushroom": (3, 3)}
+    for w, p in put.items():
+        mem.bind(w, p)
+    for w, p in put.items():
+        got, strength = mem.where(w, places)
+        assert tuple(got) == p and strength > 0.6
+    mem.unbind("key", put["key"])
+    assert mem.where("key", places)[1] < 0.6
+
+
+def test_babbling_learns_the_motor_table():
+    for seed in range(3):
+        table = babble.fit(babble.collect(seed=seed))
+        got = {a: (row["turn_deg"], row["step"]) for a, row in table.items()}
+        assert got == {"forward": (0.0, 1.0), "left": (-90.0, 0.0), "right": (90.0, 0.0), "wait": (0.0, 0.0)}
+
+
+def test_creature_solves_the_rooms_school_failed():
+    for k in (1, 3):  # Glass Gap, U-Turn: every trained School class scored 0 here
+        wins, _ = play(k)
+        assert wins >= 11, (forest.ROOMS[k]["name"], wins)
+
+
+def test_memory_that_does_not_move_with_the_body_fails():
+    wins, _ = play(1, efference=False, correct=False)
+    assert wins <= 2
+
+
+def test_dizzy_creature_recalibrates():
+    wins, minds = play(1, turn_error=2 / 3)
+    assert wins >= 10
+    learned = np.mean([abs(m.gains["right"][0]) for m in minds]) * 180 / np.pi
+    assert learned > 70  # started at 60, truth is 90
+
+
+def test_creature_never_reads_the_room():
+    src = Path(__file__).with_name("creature.py").read_text()
+    for peek in ("room.walls", "room.items", "room.glass", "room.pos", "room.heading", "room.start", ".reflex("):
+        assert peek not in src, peek
+    touched = set(re.findall(r"room\.(\w+)", src))
+    assert touched <= {"feedback"}, touched
+
+
+def test_eyes_reflex_matches_school():
+    """Same seeds and rng loop as LilBud School, so its published numbers reproduce."""
+    from exam import exam, SCHOOL
+    got = exam("eyes_reflex", 2, None)
+    wins = [got["rooms"][s["name"]]["wins"] for s in forest.ROOMS[: forest.LILBUD_ROOMS]]
+    assert wins == SCHOOL["eyes_reflex"]
+
+
+def test_viewer_renders_headless(tmp_path):
+    os.environ["SDL_VIDEODRIVER"] = "dummy"
+    import argparse
+    from watch import Show
+    for name, extra in (("forest.png", dict(room=3, riddle=False)), ("riddle.png", dict(room=None, riddle=True))):
+        out = tmp_path / name
+        Show(argparse.Namespace(seed=500, dizzy=True, fps=3, shot=str(out), steps=8, readout="oracle", direct=False, **extra)).run()
+        assert out.exists() and out.stat().st_size > 10_000
+
+
+# ---------------------------------------------------------------- Riddle Garden
+
+
+def test_riddles_never_name_a_thing():
+    import riddle
+    for rs in riddle.RIDDLES.values():
+        for r in rs:
+            words = re.findall(r"[a-z]+", r.lower())
+            for v in riddle.VOCAB:
+                assert not any(w.startswith(v) or w.endswith(v) and v != "hat" for w in words), (v, r)
+
+
+def test_gardens_are_solvable_and_fixed():
+    import riddle
+    for t, r in riddle.riddle_list():
+        a, b = riddle.make(t, r, 0), riddle.make(t, r, 0)
+        assert a.solvable() and a.items == b.items and t in a.items.values()
+
+
+def test_oracle_vectors_walk_to_the_answer():
+    import meaning, riddle
+    from semantic import RiddleCreature
+    gains = babble.gains(babble.fit(babble.collect()))
+    ro = meaning.oracle_readout()
+    wins = 0
+    for t, r in riddle.riddle_list()[:12]:
+        room = riddle.make(t, r, 0)
+        me = RiddleCreature(ro, r, gains=gains)
+        me.start(room)
+        while not room.done:
+            room.act(me.act())
+            if not room.done:
+                me.sense(room)
+        wins += room.win
+    assert wins >= 11
+
+
+def test_riddle_creature_never_reads_the_room():
+    src = Path(__file__).with_name("semantic.py").read_text()
+    assert not re.findall(r"room\.(\w+)", src)
+
+
+def test_qwen_vectors_on_a_tiny_random_qwen():
+    """The whole Qwen path (states, J-lens gradients, exact answer probabilities) on a tiny model."""
+    try:
+        import torch
+        from transformers import Qwen3Config, Qwen3ForCausalLM
+    except ImportError:
+        return
+    import zlib
+    import meaning
+
+    class Tok:
+        eos_token_id = 0
+
+        def encode(self, text, add_special_tokens=False):
+            out = []
+            for i, piece in enumerate(text.replace("\n", " \n ").split(" ")):
+                if piece:
+                    word = (" " if i else "") + piece
+                    out.append(1 + zlib.crc32(word.encode()) % 299)
+            return out
+
+    torch.manual_seed(0)
+    cfg = Qwen3Config(vocab_size=300, hidden_size=32, intermediate_size=64, num_hidden_layers=24,
+                      num_attention_heads=4, num_key_value_heads=2, head_dim=8, tie_word_embeddings=False)
+    q = meaning.Qwen(Qwen3ForCausalLM(cfg), Tok())
+    a, _ = q.states([meaning.prompt("Find what tells you the time."), meaning.prompt("Go to the round red fruit.")])
+    b, _ = q.states([meaning.prompt("Find what tells you the time.")])
+    assert np.abs(a[14][0] - b[14][0]).max() < 1e-4  # left padding changes nothing
+    data = meaning.compute(q)
+    assert data["J14_w"].shape == (18, 32) and data["J14_q"].shape == (36, 32) and data["text"].shape == (36, 18)
+    assert np.abs(data["J14_w"]).sum() > 0
+    ros = meaning.readouts(data)
+    assert set(ros) >= {"word", "J7", "J14", "J21", "oracle", "random"}
+
+
+if __name__ == "__main__":
+    import tempfile
+    n = 0
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            if "tmp_path" in fn.__code__.co_varnames:
+                fn(Path(tempfile.mkdtemp()))
+            else:
+                fn()
+            n += 1
+            print("ok", name)
+    print(n, "tests passed")
+
+
+========================================
+FILE: watch.py
+========================================
+"""Watch the creature: the true forest on the left, what it remembers on the right.
+
+python watch.py                 all six rooms in a loop
+python watch.py --room 1        Glass Gap only
+python watch.py --dizzy         start with a wrong sense of turning (60 degrees, really 90)
+python watch.py --shot out.png --steps 12 --room 3   save one frame and exit (no window needed)
+python watch.py --riddle                 Riddle Garden with Qwen's J14 vectors (run meaning.py first)
+python watch.py --riddle --readout word  ... or the final-layer word vectors, oracle, random
+
+Keys: SPACE pause   RIGHT one tick while paused   N next room   D dizzy on/off
+      C eyes check turns on/off   S sweeps on/off   F faster/slower   ESC quit
+
+What you see
+  left    THE FOREST. The real room. The creature never reads this panel.
+  middle  WHAT IT REMEMBERS. Its slow field, drawn so that if it is right the two panels
+          match. Brightness fades with time since a cell was last seen. Blue/orange beams
+          are this tick's left/right theta sweeps; the thin line is where they are centred.
+          The star is where it thinks the goal is. Shading is the goal wave.
+  right   the heading ring (white tick = where it truly faces), the four grid modules (the
+          dot is the phase; it slides as the creature walks and wraps around), the dizziness
+          meter (prediction error plus eye/turn conflict), and the learned turn gains.
+"""
+
+import argparse
+import os
+import sys
+import numpy as np
+from forest import ROOMS, Room
+from creature import Creature
+from ring import unit
+import babble
+import meaning
+from riddle import riddle_list, make
+from semantic import RiddleCreature
+
+W, H = 1280, 720
+PANEL = 500
+BG = (14, 20, 18)
+INK = (226, 232, 222)
+DIM = (120, 132, 122)
+THING = (205, 180, 120)
+COLORS = {
+    "tree": (36, 92, 52), "glass": (120, 190, 220), "path": (58, 52, 40), "apple": (220, 60, 60),
+    "purple mushroom": (160, 80, 200), "red mushroom": (230, 70, 70), "blue mushroom": (70, 120, 240),
+    "key": (240, 200, 60), "gate": (200, 160, 90), "locked gate": (140, 100, 60), "firefly": (250, 240, 120),
+}
+MODE_COLORS = {"EXPLORE": (120, 200, 160), "HOMING": (240, 200, 90), "PURSUIT": (250, 120, 90),
+               "SCAN": (150, 160, 250), "DOUBT": (240, 110, 200), "LOST": (255, 90, 90)}
+
+
+class Show:
+    def __init__(self, args):
+        import pygame as pg
+        self.pg = pg
+        pg.init()
+        self.screen = pg.display.set_mode((W, H)) if not args.shot else pg.Surface((W, H))
+        pg.display.set_caption("Next | memory that moves with the body")
+        self.font = pg.font.SysFont("dejavusans,arial", 16)
+        self.big = pg.font.SysFont("dejavusans,arial", 22, bold=True)
+        self.small = pg.font.SysFont("dejavusans,arial", 13)
+        self.args = args
+        self.gains = babble.load() or babble.gains(babble.fit(babble.collect()))
+        self.riddles = riddle_list() if args.riddle else None
+        if args.riddle:
+            data = meaning.load()
+            pool = meaning.readouts(data) if data is not None else {"oracle": meaning.oracle_readout(), "random": meaning.random_readout()}
+            name = args.readout if args.readout in pool else ("J14" if "J14" in pool else "oracle")
+            if args.readout != name:
+                print(f"readout {args.readout} not available (run python meaning.py); using {name}")
+            self.readout = pool[name]
+        self.rooms = list(range(len(self.riddles))) if args.riddle else [args.room] if args.room is not None else list(range(len(ROOMS)))
+        self.k, self.match = 0, 0
+        self.dizzy, self.check, self.sweeps = args.dizzy, True, True
+        self.trace = []
+        self.new_room()
+
+    def new_room(self):
+        idx = self.rooms[self.k % len(self.rooms)]
+        body = dict(gains=self.gains, turn_error=2 / 3 if self.dizzy else 1.0, correct=self.check, sweeps=self.sweeps)
+        if self.riddles:
+            target, text = self.riddles[idx]
+            self.room = make(target, text, self.args.seed + self.match)
+            self.me = RiddleCreature(self.readout, text, through_field=not self.args.direct, **body)
+            self.rows = 9
+        else:
+            self.room = Room(idx, self.args.seed, self.match)
+            self.me = Creature(**body)
+            self.rows = len(ROOMS[idx]["rows"])
+        self.me.start(self.room)
+        self.trace, self.pause_left = [], 0
+        self.c = min(52, PANEL // self.rows)
+
+    def tick(self):
+        r = self.room
+        if r.done:
+            self.pause_left += 1
+            if self.pause_left > 12:
+                self.k += 1
+                if self.k % len(self.rooms) == 0:
+                    self.match += 1
+                self.new_room()
+            return
+        r.act(self.me.act())
+        if not r.done:
+            self.me.sense(r)
+            self.trace.append(self.me.dizzy)
+
+    # ------------------------------------------------------------------ drawing
+    def text(self, s, x, y, color=INK, font=None):
+        self.screen.blit((font or self.font).render(s, True, color), (x, y))
+
+    def room_origin(self, panel_x):
+        size = self.rows * self.c
+        return panel_x + (PANEL - size) // 2, 80 + (PANEL - size) // 2
+
+    def draw_forest(self):
+        pg, r = self.pg, self.room
+        ox, oy = self.room_origin(20)
+        rows = self.rows
+        for y in range(rows):
+            for x in range(rows):
+                p = (x, y)
+                kind = "tree" if p in r.walls else "glass" if p in r.glass else "path"
+                if p == getattr(r, "gate", None):
+                    kind = "gate" if r.key else "locked gate"
+                pg.draw.rect(self.screen, COLORS[kind], (ox + x * self.c, oy + y * self.c, self.c - 2, self.c - 2))
+                if p in r.items:
+                    cx, cy = ox + x * self.c + self.c // 2, oy + y * self.c + self.c // 2
+                    pg.draw.circle(self.screen, COLORS.get(r.items[p], THING), (cx, cy), self.c // 3)
+                    if r.items[p] == getattr(r, "target", None):
+                        pg.draw.circle(self.screen, (255, 235, 110), (cx, cy), self.c // 3 + 4, 2)
+                    if r.items[p] not in COLORS:
+                        self.label(r.items[p], cx, cy)
+        for a, b in zip(r.trail, r.trail[1:]):
+            pg.draw.line(self.screen, (90, 110, 100), (ox + a[0] * self.c + self.c // 2, oy + a[1] * self.c + self.c // 2),
+                         (ox + b[0] * self.c + self.c // 2, oy + b[1] * self.c + self.c // 2), 2)
+        self.creature(ox + r.pos[0] * self.c + self.c // 2, oy + r.pos[1] * self.c + self.c // 2, r.heading * np.pi / 2, (250, 250, 240))
+        self.title("THE FOREST", "hidden from the creature", 20)
+
+    def draw_memory(self):
+        pg, r, me = self.pg, self.room, self.me
+        f = me.field
+        ox, oy = self.room_origin(540)
+        sx, sy = r.start
+        clip = pg.Rect(540, 80, PANEL, PANEL)
+        self.screen.set_clip(clip)
+
+        def at(p):  # its own frame -> screen, anchored at its birthplace
+            return ox + (p[0] + sx) * self.c + self.c // 2, oy + (p[1] + sy) * self.c + self.c // 2
+
+        D = me.D
+        finite = D[np.isfinite(D)] if D is not None else np.array([0])
+        top = max(float(finite.max()) if finite.size else 1.0, 1.0)
+        for c in zip(*np.nonzero(f.kind != "")):
+            kind, conf = f.kind[c], f.conf[c]
+            p = f.place(c)
+            cx, cy = at(p)
+            thing = kind not in ("tree", "glass", "path", "gate", "locked gate")
+            base = np.array(COLORS["path"] if thing else COLORS.get(kind, (80, 80, 80)), float)
+            col = tuple(int(v) for v in base * (0.35 + 0.65 * conf))
+            pg.draw.rect(self.screen, col, (cx - self.c // 2, cy - self.c // 2, self.c - 2, self.c - 2))
+            if thing:
+                pg.draw.circle(self.screen, COLORS.get(kind, THING), (cx, cy), self.c // 3)
+                if kind not in COLORS:
+                    self.label(kind, cx, cy)
+            land = getattr(me, "landscape", {})
+            if c in land:  # the meaning landscape V(x) = q . M p(x) at this thing
+                v = land[c] / max(abs(getattr(me, "best_possible", 1.0)), 1e-9)
+                good = v >= getattr(me, "accept", 0.8)
+                self.label(f"{v:+.2f}", cx, cy - self.c // 2 + 7, (120, 255, 160) if good else (255, 150, 150))
+            if D is not None and np.isfinite(D[c]) and kind == "path":
+                glow = int(45 * (1 - D[c] / top))
+                if glow > 0:
+                    s = pg.Surface((self.c - 2, self.c - 2), pg.SRCALPHA)
+                    s.fill((240, 200, 90, glow))
+                    self.screen.blit(s, (cx - self.c // 2, cy - self.c // 2))
+        cx, cy = at(me.x)
+        for sw in me.sweep.last:
+            ex, ey = at(sw["end"])
+            col = (90, 150, 255) if sw["side"] < 0 else (255, 160, 70)
+            reach = unit(sw["angle"]) * me.sweep.length * self.c
+            pg.draw.line(self.screen, tuple(v // 3 for v in col), (cx, cy), (cx + reach[0], cy + reach[1]), 1)
+            pg.draw.line(self.screen, col, (cx, cy), (ex, ey), 3)
+            pg.draw.circle(self.screen, col, (int(ex), int(ey)), 5)
+        u = unit(me.sweep.center)
+        pg.draw.line(self.screen, (230, 230, 230), (cx, cy), (cx + u[0] * self.c * 2.6, cy + u[1] * self.c * 2.6), 1)
+        if me.goal_place is not None:
+            gx, gy = at(me.goal_place)
+            self.star(gx, gy)
+        self.creature(cx, cy, me.th, (250, 220, 120))
+        self.screen.set_clip(None)
+        self.title("WHAT IT REMEMBERS", "its own map, from three rays", 540)
+        mode = me.mode
+        self.text(mode, 540, 600, MODE_COLORS.get(mode, INK), self.big)
+        self.text(f"sweeps {len(me.sweep.last)}/tick   width ±{np.degrees(me.sweep.alpha):.0f}°   pursuit {me.conf:.2f}",
+                  680, 606, DIM)
+        if hasattr(me, "landscape"):
+            how = "through the field" if me.through_field else "by name"
+            self.text(f"meaning: {self.readout.name} vectors, read {how}.  Numbers = V(x) / best possible; go at {me.accept:.1f}",
+                      540, 632, DIM, self.small)
+
+    def label(self, word, x, y, color=(20, 20, 20)):
+        img = self.small.render(word, True, color)
+        self.screen.blit(img, (x - img.get_width() // 2, y - img.get_height() // 2))
+
+    def title(self, big, small, x):
+        self.text(big, x, 46, INK, self.big)
+        self.text(small, x + self.big.size(big)[0] + 12, 53, DIM, self.small)
+
+    def star(self, x, y):
+        pts = []
+        for i in range(10):
+            rad = 13 if i % 2 == 0 else 5
+            a = i * np.pi / 5 - np.pi / 2
+            pts.append((x + rad * np.cos(a), y + rad * np.sin(a)))
+        self.pg.draw.polygon(self.screen, (255, 235, 110), pts)
+
+    def creature(self, x, y, angle, color):
+        u = unit(angle)
+        side = unit(angle + np.pi / 2)
+        tip = (x + u[0] * self.c * 0.42, y + u[1] * self.c * 0.42)
+        l = (x - u[0] * self.c * 0.28 + side[0] * self.c * 0.26, y - u[1] * self.c * 0.28 + side[1] * self.c * 0.26)
+        rr = (x - u[0] * self.c * 0.28 - side[0] * self.c * 0.26, y - u[1] * self.c * 0.28 - side[1] * self.c * 0.26)
+        self.pg.draw.polygon(self.screen, color, [tip, l, rr])
+
+    def draw_side(self):
+        pg, me, r = self.pg, self.me, self.room
+        x0 = 1075
+        # heading ring
+        cx, cy, rad = x0 + 50, 130, 40
+        self.text("heading", x0, 70, DIM, self.small)
+        top = me.ring.r.max()
+        for a, v in zip(me.ring.pref, me.ring.r):
+            u = unit(a)
+            b = int(40 + 215 * v / top)
+            pg.draw.circle(self.screen, (b, b, int(b * 0.8)), (cx + u[0] * rad, cy + u[1] * rad), 3)
+        u = unit(me.th)
+        pg.draw.line(self.screen, (250, 220, 120), (cx, cy), (cx + u[0] * (rad - 8), cy + u[1] * (rad - 8)), 3)
+        t = unit(r.heading * np.pi / 2)
+        pg.draw.line(self.screen, (255, 255, 255), (cx + t[0] * (rad + 6), cy + t[1] * (rad + 6)),
+                     (cx + t[0] * (rad + 14), cy + t[1] * (rad + 14)), 3)
+        # grid modules
+        self.text("grid", x0, 190, DIM, self.small)
+        ph = me.grid.phases().reshape(-1, 3)
+        a1, a2 = np.array([1.0, 0.0]), np.array([0.5, np.sqrt(3) / 2])
+        for m in range(len(ph)):
+            gx, gy, s = x0 + 10 + (m % 2) * 48, 215 + (m // 2) * 48, 30
+            corners = [(gx, gy + s), (gx + s, gy + s), (gx + s * 1.5, gy + s - s * 0.87), (gx + s * 0.5, gy + s - s * 0.87)]
+            pg.draw.polygon(self.screen, (50, 62, 56), corners, 1)
+            fr = ((ph[m, 0] / (2 * np.pi)) % 1, (ph[m, 1] / (2 * np.pi)) % 1)
+            p = fr[0] * a1 + fr[1] * a2
+            pg.draw.circle(self.screen, (120, 230, 170), (gx + p[0] * s, gy + s - p[1] * s), 4)
+        # dizziness
+        self.text("dizzy", x0, 320, DIM, self.small)
+        h = 120
+        pg.draw.rect(self.screen, (40, 46, 44), (x0 + 6, 345, 18, h))
+        lvl = min(1.0, me.dizzy * 2)
+        pg.draw.rect(self.screen, (240, 110, 110), (x0 + 6, 345 + h * (1 - lvl), 18, h * lvl))
+        tr = self.trace[-60:]
+        for i, v in enumerate(tr):
+            pg.draw.line(self.screen, (240, 110, 110), (x0 + 34 + i * 1.0, 345 + h), (x0 + 34 + i * 1.0, 345 + h - min(1, v * 2) * h))
+        # learned turn gains
+        self.text("turn gains", x0, 480, DIM, self.small)
+        self.text(f"L {np.degrees(me.gains['left'][0]):6.1f}°", x0, 500, INK, self.small)
+        self.text(f"R {np.degrees(me.gains['right'][0]):6.1f}°", x0, 518, INK, self.small)
+        flags = [("dizzy", self.dizzy), ("eyes check", self.check), ("sweeps", self.sweeps)]
+        for i, (name, on) in enumerate(flags):
+            self.text(("● " if on else "○ ") + name, x0, 560 + i * 18, (240, 200, 90) if on else DIM, self.small)
+
+    def draw(self):
+        r = self.room
+        self.screen.fill(BG)
+        self.draw_forest()
+        self.draw_memory()
+        self.draw_side()
+        self.text(f"{r.name}   step {r.steps}/{r.limit}   score {r.score}", 20, 8, INK, self.big)
+        self.text(r.goal, 20, 604, DIM, self.small)
+        if r.done:
+            self.text("WIN" if r.win else "OUT OF MOVES", 20, 630, (240, 220, 90) if r.win else (240, 110, 110), self.big)
+        self.text("SPACE pause   N next room   D dizzy   C eyes check   S sweeps   F speed", 540, 690, DIM, self.small)
+
+    def run(self):
+        pg = self.pg
+        if self.args.shot:
+            for _ in range(self.args.steps):
+                self.tick()
+            self.draw()
+            pg.image.save(self.screen, self.args.shot)
+            print("saved", self.args.shot)
+            return
+        clock, paused, fps = pg.time.Clock(), False, self.args.fps
+        while True:
+            step = False
+            for ev in pg.event.get():
+                if ev.type == pg.QUIT or (ev.type == pg.KEYDOWN and ev.key == pg.K_ESCAPE):
+                    return
+                if ev.type == pg.KEYDOWN:
+                    if ev.key == pg.K_SPACE:
+                        paused = not paused
+                    elif ev.key == pg.K_RIGHT:
+                        step = True
+                    elif ev.key == pg.K_n:
+                        self.k += 1
+                        self.new_room()
+                    elif ev.key == pg.K_d:
+                        self.dizzy = not self.dizzy
+                        for a in ("left", "right"):  # flip the sense of turning live
+                            t, s = self.gains[a]
+                            self.me.gains[a] = (t * (2 / 3 if self.dizzy else 1.0), s)
+                    elif ev.key == pg.K_c:
+                        self.check = not self.check
+                        self.me.correct = self.check
+                    elif ev.key == pg.K_s:
+                        self.sweeps = not self.sweeps
+                        self.me.use_sweeps = self.sweeps
+                    elif ev.key == pg.K_f:
+                        fps = 12 if fps < 12 else 3
+            if not paused or step:
+                self.tick()
+            self.draw()
+            pg.display.flip()
+            clock.tick(fps)
+
+
+def main():
+    p = argparse.ArgumentParser(description="Watch the Next creature")
+    p.add_argument("--room", type=int, default=None, help="0 Fruit Fork, 1 Glass Gap, 2 Key Hunt, 3 U-Turn, 4 Reversal Meadow, 5 Firefly Chase")
+    p.add_argument("--seed", type=int, default=500)
+    p.add_argument("--dizzy", action="store_true")
+    p.add_argument("--fps", type=int, default=3)
+    p.add_argument("--riddle", action="store_true", help="Riddle Garden: goals are riddles, meaning from Qwen vectors")
+    p.add_argument("--readout", default="J14", help="word, J7, J14, J21, oracle or random (with --riddle)")
+    p.add_argument("--direct", action="store_true", help="read each thing's score by name instead of through the field")
+    p.add_argument("--shot", default=None, help="save one frame to this PNG and exit")
+    p.add_argument("--steps", type=int, default=10, help="ticks before --shot")
+    args = p.parse_args()
+    if args.shot:
+        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    Show(args).run()
+
+
+if __name__ == "__main__":
+    main()
+
+
+========================================
+FILE: runs\next-20261212-192019\next_report.json
+========================================
+{
+ "config": {
+  "created": "2026-12-12T19:19:23",
+  "exam_seeds": [
+   500,
+   501,
+   502,
+   503,
+   504,
+   505
+  ],
+  "episodes_per_seed": 2,
+  "rooms": [
+   "Fruit Fork",
+   "Glass Gap",
+   "Key Hunt",
+   "U-Turn",
+   "Reversal Meadow",
+   "Firefly Chase"
+  ]
+ },
+ "babbling": {
+  "forward": {
+   "turn_deg": 0.0,
+   "step": 1.0,
+   "samples": 75,
+   "margin": 105.0
+  },
+  "left": {
+   "turn_deg": -90.0,
+   "step": 0.0,
+   "samples": 91,
+   "margin": 284.0
+  },
+  "right": {
+   "turn_deg": 90.0,
+   "step": 0.0,
+   "samples": 99,
+   "margin": 332.0
+  },
+  "wait": {
+   "turn_deg": 0.0,
+   "step": 0.0,
+   "samples": 96,
+   "margin": 652.0
+  }
+ },
+ "school_reference_wins": {
+  "map_reflex": [
+   12,
+   12,
+   12,
+   12,
+   12
+  ],
+  "eyes_reflex": [
+   12,
+   8,
+   12,
+   8,
+   12
+  ],
+  "text_probe": [
+   12,
+   0,
+   12,
+   0,
+   4
+  ],
+  "qwen_probe_L10": [
+   12,
+   0,
+   12,
+   0,
+   12
+  ],
+  "qwen_say": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "qwen_imagine": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "classes": {
+  "map_reflex": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 142.0,
+     "mean_moves": 9.0,
+     "bumps_per_episode": 0.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 150.0,
+     "mean_moves": 15.0,
+     "bumps_per_episode": 0.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 188.0,
+     "mean_moves": 16.0,
+     "bumps_per_episode": 0.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 151.3,
+     "mean_moves": 14.3,
+     "bumps_per_episode": 0.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 109.6,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 65
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 197.7,
+     "mean_moves": 11.2,
+     "bumps_per_episode": 0.0
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 60,
+    "episodes": 60,
+    "mean_score": 148.2
+   },
+   "seconds": 0.0
+  },
+  "eyes_reflex": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 142.0,
+     "mean_moves": 9.0,
+     "bumps_per_episode": 0.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 8,
+     "mean_score": 84.0,
+     "mean_moves": 31.3,
+     "bumps_per_episode": 0.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 187.3,
+     "mean_moves": 16.3,
+     "bumps_per_episode": 0.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 8,
+     "mean_score": 84.2,
+     "mean_moves": 31.2,
+     "bumps_per_episode": 0.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 109.6,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 65
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 195.7,
+     "mean_moves": 12.2,
+     "bumps_per_episode": 0.0
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 52,
+    "episodes": 60,
+    "mean_score": 121.4
+   },
+   "seconds": 0.0
+  },
+  "random": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": -8.3,
+     "mean_moves": 30.0,
+     "bumps_per_episode": 4.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": -7.0,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 3.42
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": -15.8,
+     "mean_moves": 45.0,
+     "bumps_per_episode": 7.83
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": -5.8,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 2.92
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": -9.0,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 4.5,
+     "good_mushrooms": 0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 2,
+     "mean_score": 21.8,
+     "mean_moves": 54.0,
+     "bumps_per_episode": 3.33
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 0,
+    "episodes": 60,
+    "mean_score": -9.2
+   },
+   "seconds": 0.0
+  },
+  "next": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 138.0,
+     "mean_moves": 11.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 140.7,
+     "mean_moves": 19.7,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 184.0,
+     "mean_moves": 18.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 146.0,
+     "mean_moves": 17.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 98.8,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 59,
+     "corrections_per_episode": 10.67,
+     "relocations_per_episode": 7.33,
+     "mean_surprise": 0.078,
+     "learned_turn_deg": 90.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 192.0,
+     "mean_moves": 14.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0,
+     "hidden_1to3_ticks": 34,
+     "sweep_error_deg": 47.8,
+     "body_error_deg": 47.3,
+     "memory_error_deg": 35.2,
+     "firefly_view_change_mine": 1.39,
+     "firefly_view_change_its": 0.3
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 60,
+    "episodes": 60,
+    "mean_score": 141.5
+   },
+   "seconds": 5.7
+  },
+  "next_nosweep": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 138.0,
+     "mean_moves": 11.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 143.3,
+     "mean_moves": 18.3,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 184.0,
+     "mean_moves": 18.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 146.0,
+     "mean_moves": 17.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 98.8,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 59,
+     "corrections_per_episode": 10.67,
+     "relocations_per_episode": 7.33,
+     "mean_surprise": 0.078,
+     "learned_turn_deg": 90.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 192.3,
+     "mean_moves": 13.8,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0,
+     "hidden_1to3_ticks": 34,
+     "sweep_error_deg": 37.5,
+     "body_error_deg": 42.5,
+     "memory_error_deg": 37.6,
+     "firefly_view_change_mine": 1.44,
+     "firefly_view_change_its": 0.31
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 60,
+    "episodes": 60,
+    "mean_score": 142.0
+   },
+   "seconds": 5.6
+  },
+  "next_no_efference": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 30.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.256,
+     "learned_turn_deg": 90.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.34,
+     "learned_turn_deg": 90.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 45.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.25,
+     "learned_turn_deg": 90.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.33,
+     "learned_turn_deg": 90.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.335,
+     "learned_turn_deg": 90.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 11,
+     "mean_score": 172.8,
+     "mean_moves": 19.4,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.285,
+     "learned_turn_deg": 90.0,
+     "hidden_1to3_ticks": 46,
+     "sweep_error_deg": 63.1,
+     "body_error_deg": 50.2,
+     "memory_error_deg": 62.3,
+     "firefly_view_change_mine": 0.0,
+     "firefly_view_change_its": 1.52
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 0,
+    "episodes": 60,
+    "mean_score": 0.0
+   },
+   "seconds": 12.0
+  },
+  "next_vision_only": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 5,
+     "mean_score": 57.5,
+     "mean_moves": 22.1,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 4.42,
+     "relocations_per_episode": 6.42,
+     "mean_surprise": 0.107,
+     "learned_turn_deg": 90.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 131.2,
+     "mean_moves": 24.4,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 1.83,
+     "relocations_per_episode": 0.83,
+     "mean_surprise": 0.167,
+     "learned_turn_deg": 90.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 184.0,
+     "mean_moves": 18.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 7.0,
+     "relocations_per_episode": 2.0,
+     "mean_surprise": 0.259,
+     "learned_turn_deg": 90.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 4,
+     "mean_score": 43.3,
+     "mean_moves": 35.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 15.0,
+     "relocations_per_episode": 5.33,
+     "mean_surprise": 0.158,
+     "learned_turn_deg": 90.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 26.7,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 18,
+     "corrections_per_episode": 15.0,
+     "relocations_per_episode": 9.92,
+     "mean_surprise": 0.141,
+     "learned_turn_deg": 90.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 8,
+     "mean_score": 121.0,
+     "mean_moves": 32.8,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 15.58,
+     "relocations_per_episode": 11.33,
+     "mean_surprise": 0.198,
+     "learned_turn_deg": 90.0,
+     "hidden_1to3_ticks": 62,
+     "sweep_error_deg": 76.3,
+     "body_error_deg": 56.0,
+     "memory_error_deg": 80.0,
+     "firefly_view_change_mine": 2.56,
+     "firefly_view_change_its": 2.22
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 45,
+    "episodes": 60,
+    "mean_score": 88.5
+   },
+   "seconds": 13.0
+  },
+  "next_dizzy": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 138.0,
+     "mean_moves": 11.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 78.1
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 140.7,
+     "mean_moves": 19.7,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.58,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.006,
+     "learned_turn_deg": 79.4
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 184.0,
+     "mean_moves": 18.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 2.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.023,
+     "learned_turn_deg": 78.1
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 146.0,
+     "mean_moves": 17.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 82.5
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 70.4,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 43,
+     "corrections_per_episode": 21.5,
+     "relocations_per_episode": 9.75,
+     "mean_surprise": 0.107,
+     "learned_turn_deg": 85.5
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 191.0,
+     "mean_moves": 14.5,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.42,
+     "relocations_per_episode": 3.58,
+     "mean_surprise": 0.047,
+     "learned_turn_deg": 68.8,
+     "hidden_1to3_ticks": 35,
+     "sweep_error_deg": 50.3,
+     "body_error_deg": 47.2,
+     "memory_error_deg": 50.3,
+     "firefly_view_change_mine": 1.39,
+     "firefly_view_change_its": 0.3
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 60,
+    "episodes": 60,
+    "mean_score": 135.8
+   },
+   "seconds": 8.5
+  },
+  "next_dizzy_uncorrected": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 136.3,
+     "mean_moves": 11.8,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.2,
+     "learned_turn_deg": 60.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.244,
+     "learned_turn_deg": 60.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 30.0,
+     "mean_moves": 45.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.274,
+     "learned_turn_deg": 60.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.246,
+     "learned_turn_deg": 60.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.385,
+     "learned_turn_deg": 60.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 11,
+     "mean_score": 180.3,
+     "mean_moves": 15.7,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.144,
+     "learned_turn_deg": 60.0,
+     "hidden_1to3_ticks": 37,
+     "sweep_error_deg": 45.9,
+     "body_error_deg": 44.9,
+     "memory_error_deg": 52.3,
+     "firefly_view_change_mine": 1.52,
+     "firefly_view_change_its": 0.74
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 12,
+    "episodes": 60,
+    "mean_score": 33.3
+   },
+   "seconds": 11.2
+  }
+ }
+}
+
