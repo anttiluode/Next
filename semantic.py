@@ -22,8 +22,9 @@ from riddle import LIMIT
 
 
 class RiddleCreature(Creature):
-    def __init__(self, readout, riddle, through_field=True, accept=0.8, **kw):
+    def __init__(self, readout, riddle, through_field=True, accept=0.8, limit=LIMIT, **kw):
         super().__init__(**kw)
+        self.limit = limit
         self.word_vectors = readout.words
         self.q = readout.queries[riddle]
         self.by_name = readout.scores(riddle)  # what each of the 18 things scores, by name
@@ -60,7 +61,7 @@ class RiddleCreature(Creature):
             c = max(cands, key=self.landscape.get)
             # patience: early on, hold out for something near the best of all 18 things; as the
             # move budget runs out, settle for the best thing already found
-            left = max(0.0, 1.0 - self.t / LIMIT)
+            left = max(0.0, 1.0 - self.t / self.limit)
             good = self.landscape[c] >= self.accept * left * self.best_possible
             if good or not f.frontier():
                 target = c

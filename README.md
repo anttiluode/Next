@@ -237,6 +237,35 @@ Qwen's favourite among all 18; the patience rule lowers that bar as moves run ou
 Reports: `runs/riddle-20261212-192719` (first rule, your run) and `runs/riddle-patience`
 (patience rule, run on your saved vectors).
 
+## Bud's Riddle Quest
+
+![Bud hunting for the clock at level 6](bud.png)
+
+```powershell
+python3.13 bud.py                  # uses the Qwen vectors saved by meaning.py
+python3.13 bud.py --qwen           # Qwen live: press T, click the answer, type your own riddle
+python3.13 bud.py --qwen --voice   # Bud's comments in Qwen's own words
+```
+
+The same creature, as a game. Bud hunts for whatever the riddle describes.
+
+- **The darkness is Bud's memory:** ground it never saw is black, and what it saw long ago
+  fades back into shadow as its slow field fades.
+- **Halos are the meaning landscape:** green means "that could be it", red means "no". The bars
+  on the right show what Bud thinks each thing it has seen is worth.
+- **Its thought bubble and feed are written from real events inside it:** each thing it spots,
+  with its score; choosing a target; settling when time runs short; getting turned around;
+  finding itself again; touching the wrong thing.
+- **Three wins in a row level you up:** the garden grows from 9 to 13 cells, with more things
+  and ponds it can see across but not walk through. Streaks multiply points.
+- **With `--qwen` you can try to stump it.** Click the answer, type a riddle that doesn't name
+  it, and see whether Bud finds it. Qwen loads live, so riddles can be anything and the garden
+  draws from 36 things.
+- **With `--voice`, each comment becomes a fact Qwen turns into Bud's own line.** These arrive
+  a moment later, marked ».
+
+Keys: SPACE pause, +/- speed, N next riddle, M reveal the whole garden, T your riddle, V voice, ESC quit.
+
 ## Where this leads
 
 1. **Qwen as the *what*:** built, see Riddle Garden. Next is reading its report.

@@ -46,23 +46,30 @@ def riddle_list():
     return [(w, r) for w in VOCAB for r in RIDDLES[w]]
 
 
+def limit_for(size):
+    return LIMIT if size == 9 else 5 * size
+
+
 class RiddleRoom(Room):
-    def __init__(self, target, riddle, seed, match=0, n_things=4, n_trees=4):
+    def __init__(self, target, riddle, seed, match=0, n_things=4, n_trees=4, size=9, n_ponds=0, vocab=VOCAB):
         rng = random.Random(f"riddle/{target}/{riddle}/{seed}/{match}")
         self.rng = rng
-        self.index, self.name, self.limit = 6, "Riddle Garden", LIMIT
+        self.index, self.name, self.limit = 6, "Riddle Garden", limit_for(size)
         self.goal = riddle
         self.target = target
-        size = 9
+        self.size = size
         self.walls = {(x, y) for x in range(size) for y in range(size) if x in (0, size - 1) or y in (0, size - 1)}
         self.glass = set()
-        self.start = (4, 7)
-        inner = [(x, y) for x in range(1, 8) for y in range(1, 8) if (x, y) != self.start and abs(x - 4) + abs(y - 7) > 1]
+        self.start = sx, sy = (size // 2, size - 2)
+        inner = [(x, y) for x in range(1, size - 1) for y in range(1, size - 1)
+                 if (x, y) != self.start and abs(x - sx) + abs(y - sy) > 1]
         rng.shuffle(inner)
         for p in inner[:n_trees]:
             self.walls.add(p)
-        free = [p for p in inner[n_trees:]]
-        others = [w for w in VOCAB if w != target]
+        for p in inner[n_trees:n_trees + n_ponds]:
+            self.glass.add(p)  # ponds: you can see across them but not walk through
+        free = [p for p in inner[n_trees + n_ponds:]]
+        others = [w for w in vocab if w != target]
         rng.shuffle(others)
         things = [target] + others[: n_things - 1]
         self.items = {p: w for p, w in zip(free, things)}
@@ -97,7 +104,7 @@ class RiddleRoom(Room):
             x, y = q.popleft()
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 p = (x + dx, y + dy)
-                if p in seen or p in self.walls:
+                if p in seen or p in self.walls or p in self.glass:
                     continue
                 if self.items.get(p) == self.target:
                     return True
@@ -108,10 +115,10 @@ class RiddleRoom(Room):
         return False
 
 
-def make(target, riddle, seed, match=0):
+def make(target, riddle, seed, match=0, **kw):
     """A solvable garden for this riddle (tries further layouts if trees wall the target in)."""
     for k in range(50):
-        room = RiddleRoom(target, riddle, seed * 100 + k, match)
+        room = RiddleRoom(target, riddle, seed * 100 + k, match, **kw)
         if room.solvable():
             return room
     raise RuntimeError("no solvable layout")

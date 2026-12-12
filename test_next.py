@@ -200,6 +200,28 @@ def test_qwen_vectors_on_a_tiny_random_qwen():
     assert set(ros) >= {"word", "J7", "J14", "J21", "oracle", "random"}
 
 
+def test_bud_game_plays_and_renders(tmp_path):
+    os.environ["SDL_VIDEODRIVER"] = "dummy"
+    import argparse
+    import bud
+    out = tmp_path / "bud.png"
+    g = bud.Game(argparse.Namespace(qwen=False, voice=False, readout="J21", speed=0.1, seed=5, shot=str(out), frames=0))
+    rounds = 0
+    for _ in range(3000):
+        g.update(1 / 30)
+        rounds = g.found + g.missed
+        if rounds >= 3:
+            break
+    assert rounds >= 3 and len(g.narrator.feed) > 3
+    g.level = 6
+    g.new_round()
+    for _ in range(60):
+        g.update(1 / 30)
+    g.draw()
+    g.pg.image.save(g.screen, str(out))
+    assert out.stat().st_size > 10_000
+
+
 if __name__ == "__main__":
     import tempfile
     n = 0
