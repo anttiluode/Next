@@ -1,0 +1,751 @@
+{
+ "config": {
+  "created": "2026-12-12T18:47:14",
+  "exam_seeds": [
+   500,
+   501,
+   502,
+   503,
+   504,
+   505
+  ],
+  "episodes_per_seed": 2,
+  "rooms": [
+   "Fruit Fork",
+   "Glass Gap",
+   "Key Hunt",
+   "U-Turn",
+   "Reversal Meadow",
+   "Firefly Chase"
+  ]
+ },
+ "babbling": {
+  "forward": {
+   "turn_deg": 0.0,
+   "step": 1.0,
+   "samples": 75,
+   "margin": 105.0
+  },
+  "left": {
+   "turn_deg": -90.0,
+   "step": 0.0,
+   "samples": 91,
+   "margin": 284.0
+  },
+  "right": {
+   "turn_deg": 90.0,
+   "step": 0.0,
+   "samples": 99,
+   "margin": 332.0
+  },
+  "wait": {
+   "turn_deg": 0.0,
+   "step": 0.0,
+   "samples": 96,
+   "margin": 652.0
+  }
+ },
+ "school_reference_wins": {
+  "map_reflex": [
+   12,
+   12,
+   12,
+   12,
+   12
+  ],
+  "eyes_reflex": [
+   12,
+   8,
+   12,
+   8,
+   12
+  ],
+  "text_probe": [
+   12,
+   0,
+   12,
+   0,
+   4
+  ],
+  "qwen_probe_L10": [
+   12,
+   0,
+   12,
+   0,
+   12
+  ],
+  "qwen_say": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "qwen_imagine": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "classes": {
+  "map_reflex": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 142.0,
+     "mean_moves": 9.0,
+     "bumps_per_episode": 0.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 150.0,
+     "mean_moves": 15.0,
+     "bumps_per_episode": 0.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 188.0,
+     "mean_moves": 16.0,
+     "bumps_per_episode": 0.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 151.3,
+     "mean_moves": 14.3,
+     "bumps_per_episode": 0.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 109.6,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 65
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 197.7,
+     "mean_moves": 11.2,
+     "bumps_per_episode": 0.0
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 60,
+    "episodes": 60,
+    "mean_score": 148.2
+   },
+   "seconds": 0.0
+  },
+  "eyes_reflex": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 142.0,
+     "mean_moves": 9.0,
+     "bumps_per_episode": 0.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 8,
+     "mean_score": 84.0,
+     "mean_moves": 31.3,
+     "bumps_per_episode": 0.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 187.3,
+     "mean_moves": 16.3,
+     "bumps_per_episode": 0.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 8,
+     "mean_score": 84.2,
+     "mean_moves": 31.2,
+     "bumps_per_episode": 0.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 109.6,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 65
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 195.7,
+     "mean_moves": 12.2,
+     "bumps_per_episode": 0.0
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 52,
+    "episodes": 60,
+    "mean_score": 121.4
+   },
+   "seconds": 0.0
+  },
+  "random": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": -8.3,
+     "mean_moves": 30.0,
+     "bumps_per_episode": 4.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": -7.0,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 3.42
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": -15.8,
+     "mean_moves": 45.0,
+     "bumps_per_episode": 7.83
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": -5.8,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 2.92
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": -9.0,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 4.5,
+     "good_mushrooms": 0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 2,
+     "mean_score": 21.8,
+     "mean_moves": 54.0,
+     "bumps_per_episode": 3.33
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 0,
+    "episodes": 60,
+    "mean_score": -9.2
+   },
+   "seconds": 0.0
+  },
+  "next": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 138.0,
+     "mean_moves": 11.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 140.7,
+     "mean_moves": 19.7,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 184.0,
+     "mean_moves": 18.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 146.0,
+     "mean_moves": 17.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 11,
+     "mean_score": 60.8,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 38,
+     "corrections_per_episode": 6.0,
+     "relocations_per_episode": 4.67,
+     "mean_surprise": 0.052,
+     "learned_turn_deg": 90.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 192.7,
+     "mean_moves": 13.7,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0,
+     "hidden_1to3_ticks": 33,
+     "sweep_error_deg": 38.6,
+     "body_error_deg": 38.4,
+     "memory_error_deg": 38.7,
+     "firefly_view_change_mine": 1.44,
+     "firefly_view_change_its": 0.31
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 59,
+    "episodes": 60,
+    "mean_score": 133.9
+   },
+   "seconds": 5.8
+  },
+  "next_nosweep": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 138.0,
+     "mean_moves": 11.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 143.3,
+     "mean_moves": 18.3,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 184.0,
+     "mean_moves": 18.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 146.0,
+     "mean_moves": 17.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 11,
+     "mean_score": 60.8,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 38,
+     "corrections_per_episode": 6.0,
+     "relocations_per_episode": 4.67,
+     "mean_surprise": 0.052,
+     "learned_turn_deg": 90.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 192.7,
+     "mean_moves": 13.7,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 90.0,
+     "hidden_1to3_ticks": 33,
+     "sweep_error_deg": 38.6,
+     "body_error_deg": 38.4,
+     "memory_error_deg": 38.7,
+     "firefly_view_change_mine": 1.44,
+     "firefly_view_change_its": 0.31
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 59,
+    "episodes": 60,
+    "mean_score": 134.4
+   },
+   "seconds": 5.5
+  },
+  "next_no_efference": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 30.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.256,
+     "learned_turn_deg": 90.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.321,
+     "learned_turn_deg": 90.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 45.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.254,
+     "learned_turn_deg": 90.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.224,
+     "learned_turn_deg": 90.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.3,
+     "learned_turn_deg": 90.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 11,
+     "mean_score": 172.8,
+     "mean_moves": 19.4,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.28,
+     "learned_turn_deg": 90.0,
+     "hidden_1to3_ticks": 46,
+     "sweep_error_deg": 63.1,
+     "body_error_deg": 50.2,
+     "memory_error_deg": 62.3,
+     "firefly_view_change_mine": 0.0,
+     "firefly_view_change_its": 1.52
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 0,
+    "episodes": 60,
+    "mean_score": 0.0
+   },
+   "seconds": 12.3
+  },
+  "next_vision_only": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 138.0,
+     "mean_moves": 11.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 5.58,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.219,
+     "learned_turn_deg": 90.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 7,
+     "mean_score": 71.2,
+     "mean_moves": 33.6,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 13.92,
+     "relocations_per_episode": 12.92,
+     "mean_surprise": 0.476,
+     "learned_turn_deg": 90.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 184.0,
+     "mean_moves": 18.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 6.17,
+     "relocations_per_episode": 1.58,
+     "mean_surprise": 0.262,
+     "learned_turn_deg": 90.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 146.0,
+     "mean_moves": 17.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 5.33,
+     "relocations_per_episode": 1.0,
+     "mean_surprise": 0.158,
+     "learned_turn_deg": 90.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 8,
+     "mean_score": 26.7,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 18,
+     "corrections_per_episode": 12.67,
+     "relocations_per_episode": 7.58,
+     "mean_surprise": 0.175,
+     "learned_turn_deg": 90.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 10,
+     "mean_score": 152.3,
+     "mean_moves": 25.5,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 5.17,
+     "relocations_per_episode": 0.67,
+     "mean_surprise": 0.154,
+     "learned_turn_deg": 90.0,
+     "hidden_1to3_ticks": 53,
+     "sweep_error_deg": 59.7,
+     "body_error_deg": 48.8,
+     "memory_error_deg": 59.2,
+     "firefly_view_change_mine": 0.9,
+     "firefly_view_change_its": 0.66
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 51,
+    "episodes": 60,
+    "mean_score": 113.2
+   },
+   "seconds": 10.3
+  },
+  "next_dizzy": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 138.0,
+     "mean_moves": 11.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 78.1
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 140.7,
+     "mean_moves": 19.7,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 81.6
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 184.0,
+     "mean_moves": 18.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 1.83,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.034,
+     "learned_turn_deg": 79.7
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 146.0,
+     "mean_moves": 17.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 86.2
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 7,
+     "mean_score": 24.2,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 18,
+     "corrections_per_episode": 9.0,
+     "relocations_per_episode": 2.5,
+     "mean_surprise": 0.042,
+     "learned_turn_deg": 88.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 192.7,
+     "mean_moves": 13.7,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.0,
+     "learned_turn_deg": 70.0,
+     "hidden_1to3_ticks": 33,
+     "sweep_error_deg": 38.6,
+     "body_error_deg": 38.4,
+     "memory_error_deg": 38.7,
+     "firefly_view_change_mine": 1.44,
+     "firefly_view_change_its": 0.31
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 55,
+    "episodes": 60,
+    "mean_score": 126.6
+   },
+   "seconds": 7.3
+  },
+  "next_dizzy_uncorrected": {
+   "rooms": {
+    "Fruit Fork": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 136.3,
+     "mean_moves": 11.8,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.2,
+     "learned_turn_deg": 60.0
+    },
+    "Glass Gap": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.085,
+     "learned_turn_deg": 60.0
+    },
+    "Key Hunt": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 30.0,
+     "mean_moves": 45.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.222,
+     "learned_turn_deg": 60.0
+    },
+    "U-Turn": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 40.0,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.079,
+     "learned_turn_deg": 60.0
+    },
+    "Reversal Meadow": {
+     "episodes": 12,
+     "wins": 0,
+     "mean_score": 0.0,
+     "mean_moves": 60.0,
+     "bumps_per_episode": 0.0,
+     "good_mushrooms": 0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.061,
+     "learned_turn_deg": 60.0
+    },
+    "Firefly Chase": {
+     "episodes": 12,
+     "wins": 12,
+     "mean_score": 191.3,
+     "mean_moves": 14.3,
+     "bumps_per_episode": 0.0,
+     "corrections_per_episode": 0.0,
+     "relocations_per_episode": 0.0,
+     "mean_surprise": 0.093,
+     "learned_turn_deg": 60.0,
+     "hidden_1to3_ticks": 35,
+     "sweep_error_deg": 46.4,
+     "body_error_deg": 39.3,
+     "memory_error_deg": 48.6,
+     "firefly_view_change_mine": 1.24,
+     "firefly_view_change_its": 0.58
+    }
+   },
+   "lilbud_rooms": {
+    "wins": 12,
+    "episodes": 60,
+    "mean_score": 33.3
+   },
+   "seconds": 10.8
+  }
+ }
+}

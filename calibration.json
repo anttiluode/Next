@@ -1,0 +1,29 @@
+{
+ "table": {
+  "forward": {
+   "turn_deg": 0.0,
+   "step": 1.0,
+   "samples": 75,
+   "margin": 105.0
+  },
+  "left": {
+   "turn_deg": -90.0,
+   "step": 0.0,
+   "samples": 91,
+   "margin": 284.0
+  },
+  "right": {
+   "turn_deg": 90.0,
+   "step": 0.0,
+   "samples": 99,
+   "margin": 332.0
+  },
+  "wait": {
+   "turn_deg": 0.0,
+   "step": 0.0,
+   "samples": 96,
+   "margin": 652.0
+  }
+ },
+ "note": "learned by babbling in the practice meadow"
+}
